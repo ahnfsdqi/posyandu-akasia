@@ -1,0 +1,76 @@
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #FAFBF6;
+  color: #1A1A1A;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-editorial {
+  font-family: 'Instrument Serif', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-warm-fallback {
+  background:
+    radial-gradient(circle at 25% 25%, rgba(235, 198, 134, 0.45) 0%, transparent 55%),
+    radial-gradient(circle at 80% 70%, rgba(98, 122, 66, 0.5) 0%, transparent 55%),
+    linear-gradient(135deg, #5A5342 0%, #3E3A2E 50%, #27251D 100%);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #FAFBF6;
+}
+::-webkit-scrollbar-thumb {
+  background: #CFCAC0;
+  border-radius: 9999px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid #4A553D;
+  outline-offset: 2px;
+}
+
+/* Loading State Spinner */
+.loader-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #D5DDC4;
+  border-top-color: #4A553D;
+  border-radius: 9999px;
+  animation: posyanduSpin 0.75s linear infinite;
+}
+
+@keyframes posyanduSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #printable-ticket-card {
+    display: block !important;
+    border: 2px solid #1A1A1A !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    page-break-inside: avoid;
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+.env
+.env.local
+*.log
+*.zip
+audit-*.txt
+.DS_Store
