@@ -221,67 +221,104 @@
     <!-- VIEW 1: PORTAL WARGA — BERANDA -->
     <!-- ================================================================== -->
     <div id="view-public-home" class="page-view bg-canvas">
-      <section class="relative w-full min-h-screen min-h-[100dvh] flex flex-col items-center justify-between overflow-hidden hero-warm-fallback">
+      <section class="relative w-full min-h-screen min-h-[100dvh] flex flex-col justify-between overflow-hidden hero-warm-fallback">
         <img
           src="https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=1800&q=80"
           alt="Ibu dan balita bahagia bersama kader di Posyandu Akasia"
           onerror="this.style.display='none'"
           class="absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
         />
-        <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/60"></div>
+        <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/55 to-black/45"></div>
 
-        <!-- Centered Editorial Content -->
-        <div class="relative z-10 w-full max-w-4xl mx-auto px-5 sm:px-8 pt-24 sm:pt-28 pb-10 my-auto text-center text-white flex flex-col items-center justify-center">
+        <!-- Asymmetric Split Hero Content -->
+        <div class="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-28 sm:pt-32 pb-10 my-auto">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
 
-          <!-- Frosted Top Center Tag Pill -->
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-[3px] bg-white/20 backdrop-blur-md border border-white/25 text-[11px] sm:text-xs font-medium tracking-wide text-white mb-6">
-            <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
-            <span id="hero-schedule-badge">Belum Ada Jadwal Aktif</span>
-          </div>
+            <!-- Left Column: Editorial Headline & Dual CTAs -->
+            <div class="lg:col-span-7 text-left text-white flex flex-col items-start">
+              <!-- Frosted Status Pill -->
+              <div class="hero-reveal hero-delay-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-[3px] bg-white/15 backdrop-blur-md border border-white/25 text-[11px] sm:text-xs font-medium tracking-wide text-white mb-6">
+                <span class="w-1.5 h-1.5 rounded-full bg-sage animate-pulse"></span>
+                <span id="hero-schedule-badge">Belum Ada Jadwal Aktif</span>
+              </div>
 
-          <!-- Centered Editorial Serif Display Headline -->
-          <h1 class="font-editorial text-5xl sm:text-7xl lg:text-[84px] font-normal leading-[0.98] tracking-[-0.015em] text-white max-w-3xl">
-            Tumbuh Kembang Sehat,<br />
-            Tanpa Harus Antre Lama
-          </h1>
+              <!-- Editorial Serif Display Headline -->
+              <h1 class="hero-reveal hero-delay-2 font-editorial text-5xl sm:text-6xl lg:text-[76px] font-normal leading-[0.98] tracking-[-0.015em] text-white">
+                Tumbuh Kembang Sehat,<br />
+                Tanpa Harus Antre Lama
+              </h1>
 
-          <!-- Centered Concise Description -->
-          <p id="home-short-desc" class="mt-5 sm:mt-6 text-xs sm:text-sm md:text-base text-white/90 max-w-xl leading-relaxed font-normal">
-            Layanan kesehatan ibu, bayi, dan balita terpadu Distrik 2 antrean online dengan pilihan sesi jam kedatangan agar pelayanan lebih tertib, nyaman, dan tanpa menunggu lama.
-          </p>
+              <!-- Concise Description -->
+              <p id="home-short-desc" class="hero-reveal hero-delay-3 mt-5 sm:mt-6 text-sm sm:text-base text-white/85 max-w-xl leading-relaxed font-normal">
+                Layanan kesehatan ibu, bayi, dan balita terpadu Distrik 2 antrean online dengan pilihan sesi jam kedatangan agar pelayanan lebih tertib, nyaman, dan tanpa menunggu lama.
+              </p>
 
-          <!-- Centered Dual Action Buttons -->
-          <div class="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-            <button
-              type="button"
-              onclick="navigate('public-booking')"
-              class="px-7 py-3.5 rounded-[4px] bg-white hover:bg-white/90 text-ink text-xs sm:text-sm font-medium transition-colors min-h-[46px] shadow-subtle"
-            >
-              Daftar Antrean Online
-            </button>
-            <button
-              type="button"
-              onclick="navigate('public-check-ticket')"
-              class="px-7 py-3.5 rounded-[4px] bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-medium transition-colors min-h-[46px]"
-            >
-              Cek Tiket Antrean
-            </button>
-          </div>
-
-          <!-- Bottom 3-Column Metrics Strip -->
-          <div class="mt-12 sm:mt-14 w-full max-w-xl grid grid-cols-3 divide-x divide-white/35">
-            <div class="px-2 sm:px-6">
-              <p id="hero-stat-remaining" class="font-editorial text-2xl sm:text-4xl text-white tabular-nums leading-none">0</p>
-              <p class="text-[11px] sm:text-xs text-white/85 mt-2">Sisa Kuota Aktif</p>
+              <!-- Dual Action Buttons -->
+              <div class="hero-reveal hero-delay-4 mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
+                <button
+                  type="button"
+                  onclick="navigate('public-booking')"
+                  class="group px-7 py-3.5 rounded-[4px] bg-white hover:bg-white/90 text-ink text-xs sm:text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 min-h-[46px] shadow-subtle inline-flex items-center gap-2"
+                >
+                  <span>Daftar Antrean Online</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"></i>
+                </button>
+                <button
+                  type="button"
+                  onclick="navigate('public-check-ticket')"
+                  class="px-7 py-3.5 rounded-[4px] bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 min-h-[46px]"
+                >
+                  Cek Tiket Antrean
+                </button>
+              </div>
             </div>
-            <div class="px-2 sm:px-6">
-              <p id="hero-stat-sessions" class="font-editorial text-2xl sm:text-4xl text-white tabular-nums leading-none">0 Sesi</p>
-              <p class="text-[11px] sm:text-xs text-white/85 mt-2">Jam Kedatangan</p>
+
+            <!-- Right Column: Interactive Queue & Schedule Info Card -->
+            <div class="lg:col-span-5 hero-reveal hero-delay-5">
+              <div class="rounded-[6px] bg-black/40 backdrop-blur-xl border border-white/20 p-6 sm:p-7 text-white shadow-2xl">
+                <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/15">
+                  <div>
+                    <p class="text-[11px] uppercase tracking-[0.14em] text-white/70 font-medium">Ringkasan Layanan</p>
+                    <h2 class="font-editorial text-2xl sm:text-3xl text-white mt-0.5">Info Antrean Hari Ini</h2>
+                  </div>
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded-[4px] bg-white/10 border border-white/15">
+                    <i data-lucide="calendar-clock" class="w-5 h-5 text-sage"></i>
+                  </span>
+                </div>
+
+                <!-- Live Metrics Grid -->
+                <div class="grid grid-cols-2 gap-4 py-5 border-b border-white/15">
+                  <div class="rounded-[4px] bg-white/10 border border-white/10 p-4">
+                    <p id="hero-stat-remaining" class="font-editorial text-3xl sm:text-4xl text-white tabular-nums leading-none">0</p>
+                    <p class="text-[11px] sm:text-xs text-white/80 mt-2">Sisa Kuota Aktif</p>
+                  </div>
+                  <div class="rounded-[4px] bg-white/10 border border-white/10 p-4">
+                    <p id="hero-stat-sessions" class="font-editorial text-3xl sm:text-4xl text-white tabular-nums leading-none">0 Sesi</p>
+                    <p class="text-[11px] sm:text-xs text-white/80 mt-2">Jam Kedatangan</p>
+                  </div>
+                </div>
+
+                <!-- Service Guarantee & Quick Action -->
+                <div class="pt-5 flex flex-col gap-3">
+                  <div class="flex items-center justify-between text-xs text-white/85">
+                    <span class="inline-flex items-center gap-2">
+                      <i data-lucide="shield-check" class="w-4 h-4 text-sage"></i>
+                      <span>Layanan Gratis untuk Warga</span>
+                    </span>
+                    <span class="font-editorial text-lg text-white">100%</span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="scrollToHomeSection('section-jadwal')"
+                    class="w-full py-3 px-4 rounded-[4px] bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-medium transition-colors flex items-center justify-between min-h-[44px]"
+                  >
+                    <span>Lihat Detail Jadwal &amp; Sesi</span>
+                    <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
             </div>
-            <div class="px-2 sm:px-6">
-              <p class="font-editorial text-2xl sm:text-4xl text-white tabular-nums leading-none">100%</p>
-              <p class="text-[11px] sm:text-xs text-white/85 mt-2">Layanan Gratis</p>
-            </div>
+
           </div>
         </div>
 
@@ -290,7 +327,7 @@
           type="button"
           onclick="scrollToHomeSection('section-jadwal')"
           aria-label="Gulir ke jadwal buka aktif"
-          class="relative z-10 pb-6 sm:pb-8 inline-flex flex-col items-center gap-1.5 text-[10px] font-medium tracking-[0.16em] uppercase text-white/80 hover:text-white transition-colors"
+          class="hero-reveal hero-delay-6 relative z-10 pb-6 sm:pb-8 mx-auto inline-flex flex-col items-center gap-1.5 text-[10px] font-medium tracking-[0.16em] uppercase text-white/80 hover:text-white transition-colors"
         >
           <span>Lihat Jadwal</span>
           <i data-lucide="chevron-down" class="w-4 h-4 animate-bounce"></i>

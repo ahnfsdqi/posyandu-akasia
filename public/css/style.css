@@ -58,6 +58,41 @@ a:focus-visible {
   }
 }
 
+/* Hero Staggered Reveal (adapted from 21st.dev Magic Hero08) */
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.hero-reveal {
+  opacity: 0;
+  animation: heroFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hero-delay-1 { animation-delay: 0.06s; }
+.hero-delay-2 { animation-delay: 0.16s; }
+.hero-delay-3 { animation-delay: 0.26s; }
+.hero-delay-4 { animation-delay: 0.36s; }
+.hero-delay-5 { animation-delay: 0.46s; }
+.hero-delay-6 { animation-delay: 0.56s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-reveal {
+    opacity: 1;
+    animation: none;
+    transform: none;
+    filter: none;
+  }
+}
+
 @media print {
   body {
     background: #FFFFFF !important;
