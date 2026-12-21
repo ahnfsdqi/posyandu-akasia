@@ -13,6 +13,14 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
+// Favicon statis & cadangan untuk browser lama yang meminta /favicon.ico
+app.get('/favicon.jpeg', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'favicon.jpeg'));
+});
+app.get('/favicon.ico', (req, res) => {
+  res.redirect(301, '/favicon.jpeg?v=2');
+});
+
 let dbReady = null;
 
 // Inisialisasi database sekali per instance (aman untuk cold start serverless)

@@ -25,6 +25,18 @@
       "dest": "public/js/$1"
     },
     {
+      "src": "/images/(.*)",
+      "dest": "public/images/$1"
+    },
+    {
+      "src": "/favicon.jpeg",
+      "dest": "public/favicon.jpeg"
+    },
+    {
+      "src": "/favicon.ico",
+      "dest": "src/app.js"
+    },
+    {
       "src": "/",
       "dest": "public/index.html"
     },
