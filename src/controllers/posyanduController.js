@@ -1,6 +1,9 @@
 const service = require('../services/posyanduService');
+const authService = require('../services/authService');
 const model = require('../models/posyanduModel');
 const weatherService = require('../services/weatherService');
+const { getPublicSupabaseConfig } = require('../config/supabase');
+const { isStaffRole } = require('../utils/roles');
 
 const handle = (fn) => async (req, res) => {
   try {
@@ -12,7 +15,7 @@ const handle = (fn) => async (req, res) => {
 
 module.exports = {
   bootstrap: handle(async (req, res) => {
-    const includeDeleted = Boolean(req.user) && req.query.includeDeleted === 'true';
+    const includeDeleted = isStaffRole(req.user?.role) && req.query.includeDeleted === 'true';
     res.json(await service.getBootstrap(includeDeleted));
   }),
 
@@ -20,8 +23,20 @@ module.exports = {
     res.json(await weatherService.getForecast(req.query.date));
   }),
 
+  publicConfig: handle(async (req, res) => {
+    res.json(getPublicSupabaseConfig());
+  }),
+
   login: handle(async (req, res) => {
-    res.json(await service.login(req.body.username, req.body.password));
+    const email = req.body.email || req.body.username;
+    res.json(await authService.login(email, req.body.password));
+  }),
+
+  register: handle(async (req, res) => {
+    res.status(403).json({
+      message:
+        'Registrasi mandiri dinonaktifkan. Akun Admin/Kader dikelola secara internal melalui Supabase Auth.'
+    });
   }),
 
   logout: handle(async (req, res) => {
@@ -29,7 +44,7 @@ module.exports = {
   }),
 
   me: handle(async (req, res) => {
-    res.json({ user: req.user });
+    res.json({ user: req.user, profile: req.user });
   }),
 
   createBooking: handle(async (req, res) => {
@@ -82,11 +97,28 @@ module.exports = {
   }),
 
   restoreSchedule: handle(async (req, res) => {
-    await model.restoreSchedule(req.params.id);
+    await service.restoreSchedule(req.params.id);
     res.json({ message: 'Jadwal berhasil dipulihkan.' });
   }),
 
   updateProfile: handle(async (req, res) => {
     res.json(await model.updateProfile(req.body));
+  }),
+
+  // ==================== RIWAYAT PEMERIKSAAN ====================
+  listHistory: handle(async (req, res) => {
+    res.json(await service.getHistory(req.query));
+  }),
+
+  createHistory: handle(async (req, res) => {
+    res.status(201).json(await service.createHistory(req.body));
+  }),
+
+  updateHistory: handle(async (req, res) => {
+    res.json(await service.updateHistory(req.params.id, req.body));
+  }),
+
+  markHistoryWaSent: handle(async (req, res) => {
+    res.json(await service.markHistoryWaSent(req.params.id));
   })
 };

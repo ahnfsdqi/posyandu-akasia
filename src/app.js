@@ -13,20 +13,46 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-app.use('/api', apiRoutes);
+let dbReady = null;
+
+// Inisialisasi database sekali per instance (aman untuk cold start serverless)
+function ensureDatabase() {
+  if (!dbReady) {
+    dbReady = initDatabase().catch((err) => {
+      dbReady = null;
+      throw err;
+    });
+  }
+  return dbReady;
+}
+
+// Pastikan database siap sebelum setiap request API diproses
+app.use('/api', (req, res, next) => {
+  ensureDatabase()
+    .then(() => next())
+    .catch((err) => {
+      console.error('Gagal inisialisasi database PostgreSQL:', err);
+      res.status(500).json({ message: 'Gagal inisialisasi database.' });
+    });
+}, apiRoutes);
 
 // Fallback untuk halaman frontend
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
 });
 
-initDatabase()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Server Posyandu Akasia berjalan di http://localhost:${PORT}`);
+module.exports = app;
+
+// Jalankan server HTTP hanya saat dieksekusi langsung secara lokal (bukan di Vercel Serverless)
+if (require.main === module && !process.env.VERCEL) {
+  ensureDatabase()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`Server Posyandu Akasia berjalan di http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Gagal inisialisasi database PostgreSQL:', err);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error('Gagal inisialisasi database PostgreSQL:', err);
-    process.exit(1);
-  });
+}

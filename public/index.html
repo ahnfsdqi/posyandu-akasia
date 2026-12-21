@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Posyandu Akasia</title>
+  <link rel="icon" type="image/jpeg" href="images/favicon.jpeg" />
+  <link rel="apple-touch-icon" href="images/favicon.jpeg" />
   <link rel="stylesheet" href="css/style.css" />
 
   <!-- Google Fonts: Inter & Instrument Serif (Editorial Display) -->
@@ -18,6 +20,9 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body class="bg-canvas text-ink min-h-screen flex flex-col selection:bg-sage selection:text-ink">
+
+  <!-- ==================== SCROLL PROGRESS BAR ==================== -->
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
 
   <!-- ==================== GLOBAL LOADING OVERLAY ==================== -->
   <div id="global-loader" class="no-print hidden fixed inset-0 z-[60] bg-canvas/80 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
@@ -80,6 +85,7 @@
           <button type="button" data-route="admin-queues" onclick="navigate('admin-queues')" class="nav-link px-3 py-1.5">Antrean</button>
           <button type="button" data-route="admin-schedules" onclick="navigate('admin-schedules')" class="nav-link px-3 py-1.5">Jadwal</button>
           <button type="button" data-route="admin-profile" onclick="navigate('admin-profile')" class="nav-link px-3 py-1.5">Profil</button>
+          <button type="button" data-route="admin-history" onclick="navigate('admin-history')" class="nav-link px-3 py-1.5">Riwayat</button>
         </nav>
 
         <!-- Right Action Slot -->
@@ -96,6 +102,10 @@
 
             <!-- Admin Controls when logged in -->
             <div id="admin-header-actions" class="hidden h-full items-center">
+              <span
+                id="header-user-badge"
+                class="hidden h-full items-center px-3 bg-black/15 border-l border-white/15 text-[11px] font-medium text-white/85"
+              ></span>
               <button
                 type="button"
                 onclick="togglePortalMode()"
@@ -106,6 +116,7 @@
                 <span>Panel Internal</span>
               </button>
               <button
+                id="btn-header-logout"
                 type="button"
                 onclick="handleLogout()"
                 class="h-full px-4 bg-black/30 hover:bg-red-500/30 border-l border-white/15 inline-flex items-center gap-1.5 text-xs font-medium text-white transition-colors"
@@ -172,6 +183,9 @@
           <button type="button" onclick="navigate('admin-profile'); toggleMobileMenu(false)" class="font-editorial text-[26px] leading-tight text-white hover:text-white/75 transition-colors text-left">
             Profil Posyandu
           </button>
+          <button type="button" onclick="navigate('admin-history'); toggleMobileMenu(false)" class="font-editorial text-[26px] leading-tight text-white hover:text-white/75 transition-colors text-left">
+            Riwayat
+          </button>
         </div>
 
         <!-- Bottom Action Row -->
@@ -194,7 +208,9 @@
           </button>
 
           <div id="mobile-auth-actions" class="hidden items-center gap-2">
+            <span id="mobile-user-badge" class="hidden text-xs font-medium text-white/85"></span>
             <button
+              id="mobile-btn-portal"
               type="button"
               onclick="togglePortalMode(); toggleMobileMenu(false)"
               class="px-4 py-3 rounded-[4px] bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-medium transition-colors"
@@ -221,104 +237,75 @@
     <!-- VIEW 1: PORTAL WARGA — BERANDA -->
     <!-- ================================================================== -->
     <div id="view-public-home" class="page-view bg-canvas">
-      <section class="relative w-full min-h-screen min-h-[100dvh] flex flex-col justify-between overflow-hidden hero-warm-fallback">
+      <section class="relative w-full min-h-screen min-h-[100dvh] flex flex-col items-center justify-between overflow-hidden hero-warm-fallback">
         <img
           src="https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=1800&q=80"
           alt="Ibu dan balita bahagia bersama kader di Posyandu Akasia"
           onerror="this.style.display='none'"
-          class="absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
+          class="hero-parallax-img absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
         />
-        <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/55 to-black/45"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/60"></div>
+        <div class="hero-aurora" aria-hidden="true"></div>
 
-        <!-- Asymmetric Split Hero Content -->
-        <div class="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-28 sm:pt-32 pb-10 my-auto">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <!-- Centered Editorial Content -->
+        <div class="relative z-10 w-full max-w-4xl mx-auto px-5 sm:px-8 pt-24 sm:pt-28 pb-10 my-auto text-center text-white flex flex-col items-center justify-center">
 
-            <!-- Left Column: Editorial Headline & Dual CTAs -->
-            <div class="lg:col-span-7 text-left text-white flex flex-col items-start">
-              <!-- Frosted Status Pill -->
-              <div class="hero-reveal hero-delay-1 inline-flex items-center gap-2 px-4 py-1.5 rounded-[3px] bg-white/15 backdrop-blur-md border border-white/25 text-[11px] sm:text-xs font-medium tracking-wide text-white mb-6">
-                <span class="w-1.5 h-1.5 rounded-full bg-sage animate-pulse"></span>
-                <span id="hero-schedule-badge">Belum Ada Jadwal Aktif</span>
-              </div>
+          <!-- Frosted Top Center Tag Pill -->
+          <div class="glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-[3px] bg-white/20 backdrop-blur-md border border-white/25 text-[11px] sm:text-xs font-medium tracking-wide text-white mb-4">
+            <span class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+            <span id="hero-schedule-badge">Belum Ada Jadwal Aktif</span>
+          </div>
 
-              <!-- Editorial Serif Display Headline -->
-              <h1 class="hero-reveal hero-delay-2 font-editorial text-5xl sm:text-6xl lg:text-[76px] font-normal leading-[0.98] tracking-[-0.015em] text-white">
-                Tumbuh Kembang Sehat,<br />
-                Tanpa Harus Antre Lama
-              </h1>
+          <!-- Static Hero Kicker with Typewriter Effect -->
+          <p
+            id="hero-typewriter-tag"
+            class="hero-typewriter-tag text-[10px] sm:text-xs font-semibold uppercase tracking-[0.22em] text-sage mb-4"
+            aria-label="Posyandu Ramah Keluarga · Layanan Gratis"
+          >Posyandu Ramah Keluarga · Layanan Gratis</p>
 
-              <!-- Concise Description -->
-              <p id="home-short-desc" class="hero-reveal hero-delay-3 mt-5 sm:mt-6 text-sm sm:text-base text-white/85 max-w-xl leading-relaxed font-normal">
-                Layanan kesehatan ibu, bayi, dan balita terpadu Distrik 2 antrean online dengan pilihan sesi jam kedatangan agar pelayanan lebih tertib, nyaman, dan tanpa menunggu lama.
-              </p>
+          <!-- Centered Editorial Serif Display Headline -->
+          <h1 class="font-editorial text-5xl sm:text-7xl lg:text-[84px] font-normal leading-[0.98] tracking-[-0.015em] text-white max-w-3xl">
+            Tumbuh Kembang Sehat,<br />
+            Tanpa Harus Antre Lama
+          </h1>
 
-              <!-- Dual Action Buttons -->
-              <div class="hero-reveal hero-delay-4 mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
-                <button
-                  type="button"
-                  onclick="navigate('public-booking')"
-                  class="group px-7 py-3.5 rounded-[4px] bg-white hover:bg-white/90 text-ink text-xs sm:text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 min-h-[46px] shadow-subtle inline-flex items-center gap-2"
-                >
-                  <span>Daftar Antrean Online</span>
-                  <i data-lucide="arrow-right" class="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5"></i>
-                </button>
-                <button
-                  type="button"
-                  onclick="navigate('public-check-ticket')"
-                  class="px-7 py-3.5 rounded-[4px] bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 min-h-[46px]"
-                >
-                  Cek Tiket Antrean
-                </button>
-              </div>
+          <!-- Centered Concise Description -->
+          <p id="home-short-desc" class="mt-5 sm:mt-6 text-xs sm:text-sm md:text-base text-white/90 max-w-xl leading-relaxed font-normal">
+            Layanan kesehatan ibu, bayi, dan balita terpadu Distrik 2 antrean online dengan pilihan sesi jam kedatangan agar pelayanan lebih tertib, nyaman, dan tanpa menunggu lama.
+          </p>
+
+          <!-- Centered Dual Action Buttons -->
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+            <button
+              type="button"
+              onclick="navigate('public-booking')"
+              class="cta-btn btn-ripple magnetic-btn px-7 py-3.5 rounded-[4px] bg-white hover:bg-white/90 text-ink text-xs sm:text-sm font-medium transition-colors min-h-[46px] shadow-subtle"
+            >
+              Daftar Antrean Online
+            </button>
+            <button
+              type="button"
+              onclick="navigate('public-check-ticket')"
+              class="cta-btn btn-ripple glass-btn px-7 py-3.5 rounded-[4px] bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-xs sm:text-sm font-medium transition-colors min-h-[46px]"
+            >
+              Cek Tiket Antrean
+            </button>
+          </div>
+
+          <!-- Bottom 3-Column Metrics Strip -->
+          <div class="mt-12 sm:mt-14 w-full max-w-xl grid grid-cols-3 divide-x divide-white/35">
+            <div class="px-2 sm:px-6">
+              <p id="hero-stat-remaining" class="font-editorial text-2xl sm:text-4xl text-white tabular-nums leading-none">0</p>
+              <p class="text-[11px] sm:text-xs text-white/85 mt-2">Sisa Kuota Aktif</p>
             </div>
-
-            <!-- Right Column: Interactive Queue & Schedule Info Card -->
-            <div class="lg:col-span-5 hero-reveal hero-delay-5">
-              <div class="rounded-[6px] bg-black/40 backdrop-blur-xl border border-white/20 p-6 sm:p-7 text-white shadow-2xl">
-                <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/15">
-                  <div>
-                    <p class="text-[11px] uppercase tracking-[0.14em] text-white/70 font-medium">Ringkasan Layanan</p>
-                    <h2 class="font-editorial text-2xl sm:text-3xl text-white mt-0.5">Info Antrean Hari Ini</h2>
-                  </div>
-                  <span class="inline-flex items-center justify-center w-10 h-10 rounded-[4px] bg-white/10 border border-white/15">
-                    <i data-lucide="calendar-clock" class="w-5 h-5 text-sage"></i>
-                  </span>
-                </div>
-
-                <!-- Live Metrics Grid -->
-                <div class="grid grid-cols-2 gap-4 py-5 border-b border-white/15">
-                  <div class="rounded-[4px] bg-white/10 border border-white/10 p-4">
-                    <p id="hero-stat-remaining" class="font-editorial text-3xl sm:text-4xl text-white tabular-nums leading-none">0</p>
-                    <p class="text-[11px] sm:text-xs text-white/80 mt-2">Sisa Kuota Aktif</p>
-                  </div>
-                  <div class="rounded-[4px] bg-white/10 border border-white/10 p-4">
-                    <p id="hero-stat-sessions" class="font-editorial text-3xl sm:text-4xl text-white tabular-nums leading-none">0 Sesi</p>
-                    <p class="text-[11px] sm:text-xs text-white/80 mt-2">Jam Kedatangan</p>
-                  </div>
-                </div>
-
-                <!-- Service Guarantee & Quick Action -->
-                <div class="pt-5 flex flex-col gap-3">
-                  <div class="flex items-center justify-between text-xs text-white/85">
-                    <span class="inline-flex items-center gap-2">
-                      <i data-lucide="shield-check" class="w-4 h-4 text-sage"></i>
-                      <span>Layanan Gratis untuk Warga</span>
-                    </span>
-                    <span class="font-editorial text-lg text-white">100%</span>
-                  </div>
-                  <button
-                    type="button"
-                    onclick="scrollToHomeSection('section-jadwal')"
-                    class="w-full py-3 px-4 rounded-[4px] bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-medium transition-colors flex items-center justify-between min-h-[44px]"
-                  >
-                    <span>Lihat Detail Jadwal &amp; Sesi</span>
-                    <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
-                  </button>
-                </div>
-              </div>
+            <div class="px-2 sm:px-6">
+              <p id="hero-stat-sessions" class="font-editorial text-2xl sm:text-4xl text-white tabular-nums leading-none">0 Sesi</p>
+              <p class="text-[11px] sm:text-xs text-white/85 mt-2">Jam Kedatangan</p>
             </div>
-
+            <div class="px-2 sm:px-6">
+              <p id="hero-stat-free" class="font-editorial text-2xl sm:text-4xl text-white tabular-nums leading-none">100%</p>
+              <p class="text-[11px] sm:text-xs text-white/85 mt-2">Layanan Gratis</p>
+            </div>
           </div>
         </div>
 
@@ -327,7 +314,7 @@
           type="button"
           onclick="scrollToHomeSection('section-jadwal')"
           aria-label="Gulir ke jadwal buka aktif"
-          class="hero-reveal hero-delay-6 relative z-10 pb-6 sm:pb-8 mx-auto inline-flex flex-col items-center gap-1.5 text-[10px] font-medium tracking-[0.16em] uppercase text-white/80 hover:text-white transition-colors"
+          class="relative z-10 pb-6 sm:pb-8 inline-flex flex-col items-center gap-1.5 text-[10px] font-medium tracking-[0.16em] uppercase text-white/80 hover:text-white transition-colors"
         >
           <span>Lihat Jadwal</span>
           <i data-lucide="chevron-down" class="w-4 h-4 animate-bounce"></i>
@@ -335,9 +322,31 @@
       </section>
 
       <!-- ================================================= -->
+      <!-- MARQUEE: INFO LAYANAN BERJALAN                   -->
+      <!-- ================================================= -->
+      <div class="services-marquee" aria-label="Info layanan Posyandu Akasia">
+        <div class="services-marquee-track">
+          <div class="services-marquee-group">
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Layanan Gratis Warga</span>
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Penimbangan Balita</span>
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Imunisasi Lengkap</span>
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Konsultasi Gizi</span>
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Pendaftaran Antrean Online</span>
+          </div>
+          <div class="services-marquee-group" aria-hidden="true">
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Layanan Gratis Warga</span>
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Penimbangan Balita</span>
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Imunisasi Lengkap</span>
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Konsultasi Gizi</span>
+            <span class="services-marquee-item"><span class="services-marquee-dot"></span>Pendaftaran Antrean Online</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================= -->
       <!-- SECTION 1 (PUB-1): JADWAL BUKA AKTIF & KUOTA SESI -->
       <!-- ================================================= -->
-      <section id="section-jadwal" aria-labelledby="active-schedule-heading" style="background-color: #F3F5EC;" class="w-full bg-ivory py-16 sm:py-24">
+      <section id="section-jadwal" aria-labelledby="active-schedule-heading" style="background-color: #F3F5EC;" class="reveal-section w-full bg-ivory py-16 sm:py-24">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
 
           <!-- Centered Editorial Header -->
@@ -369,7 +378,7 @@
             </div>
 
             <!-- External API Widget: Prakiraan Cuaca Lokasi (Open-Meteo API) -->
-            <div id="weather-widget" class="max-w-md mx-auto bg-white border border-hairline rounded-[4px] px-4 py-3 flex items-center justify-between gap-3 text-left text-xs">
+            <div id="weather-widget" class="glass-panel max-w-md mx-auto bg-white border border-hairline rounded-[4px] px-4 py-3 flex items-center justify-between gap-3 text-left text-xs">
               <div class="flex items-center gap-3">
                 <span class="w-9 h-9 rounded-[4px] bg-sage/70 text-olive flex items-center justify-center shrink-0">
                   <i data-lucide="cloud-sun" class="w-4 h-4"></i>
@@ -386,7 +395,7 @@
               <button
                 type="button"
                 onclick="navigate('public-booking')"
-                class="inline-flex items-center justify-center px-7 py-3 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs font-medium tracking-wide transition-colors min-h-[44px]"
+                class="cta-btn btn-ripple inline-flex items-center justify-center px-7 py-3 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs font-medium tracking-wide transition-colors min-h-[44px]"
               >
                 Daftar Antrean Sekarang
               </button>
@@ -403,7 +412,7 @@
       <!-- ==================================== -->
       <!-- SECTION 2 (PUB-3): LAYANAN KESEHATAN -->
       <!-- ==================================== -->
-      <section id="section-layanan" aria-labelledby="services-heading" class="w-full bg-canvas border-t border-hairline/70 py-16 sm:py-24">
+      <section id="section-layanan" aria-labelledby="services-heading" class="reveal-section w-full bg-canvas border-t border-hairline/70 py-16 sm:py-24">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
 
           <!-- Centered Editorial Header -->
@@ -427,14 +436,14 @@
             <div class="space-y-14 md:space-y-20">
 
               <!-- Layanan 01 -->
-              <article class="relative pt-10 md:pt-8">
+              <article class="stagger-item relative pt-10 md:pt-8" style="--stagger-delay: 0ms">
                 <div class="absolute left-0 md:left-1/2 top-0 md:-translate-x-1/2 w-6 h-6 rounded-full bg-olive text-white text-[11px] font-medium flex items-center justify-center z-10 tabular-nums">
                   1
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
                   <div class="pl-10 md:pl-0 md:pr-14 flex md:justify-end">
-                    <div class="w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
+                    <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
                         src="https://plus.unsplash.com/premium_photo-1726797638142-8cdc64ca8d47?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
                         alt="Penimbangan dan pengukuran tumbuh kembang balita"
@@ -456,7 +465,7 @@
                       <button
                         type="button"
                         onclick="bookSpecificService('Penimbangan & Gizi')"
-                        class="inline-flex items-center gap-2 text-xs font-medium text-olive hover:text-ink transition-colors group"
+                        class="arrow-shift inline-flex items-center gap-2 text-xs font-medium text-olive hover:text-ink transition-colors group"
                       >
                         <span>Daftar Layanan</span>
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i>
@@ -467,7 +476,7 @@
               </article>
 
               <!-- Layanan 02 -->
-              <article class="relative pt-10 md:pt-8">
+              <article class="stagger-item relative pt-10 md:pt-8" style="--stagger-delay: 90ms">
                 <div class="absolute left-0 md:left-1/2 top-0 md:-translate-x-1/2 w-6 h-6 rounded-full bg-olive text-white text-[11px] font-medium flex items-center justify-center z-10 tabular-nums">
                   2
                 </div>
@@ -485,7 +494,7 @@
                       <button
                         type="button"
                         onclick="bookSpecificService('Imunisasi')"
-                        class="inline-flex items-center gap-2 text-xs font-medium text-olive hover:text-ink transition-colors group"
+                        class="arrow-shift inline-flex items-center gap-2 text-xs font-medium text-olive hover:text-ink transition-colors group"
                       >
                         <span>Daftar Layanan</span>
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i>
@@ -494,7 +503,7 @@
                   </div>
 
                   <div class="pl-10 md:pl-14 flex md:justify-start order-1 md:order-2">
-                    <div class="w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
+                    <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
                         src="https://www.puribunda.com/wp-content/uploads/2023/08/imunisasi-anak-di-bali-e1692341011391.png"
                         alt="Layanan imunisasi anak bersama bidan pembina"
@@ -507,14 +516,14 @@
               </article>
 
               <!-- Layanan 03 -->
-              <article class="relative pt-10 md:pt-8">
+              <article class="stagger-item relative pt-10 md:pt-8" style="--stagger-delay: 180ms">
                 <div class="absolute left-0 md:left-1/2 top-0 md:-translate-x-1/2 w-6 h-6 rounded-full bg-olive text-white text-[11px] font-medium flex items-center justify-center z-10 tabular-nums">
                   3
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
                   <div class="pl-10 md:pl-0 md:pr-14 flex md:justify-end">
-                    <div class="w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
+                    <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
                         src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=700&q=80"
                         alt="Pemberian kapsul Vitamin A dan obat cacing balita"
@@ -536,7 +545,7 @@
                       <button
                         type="button"
                         onclick="bookSpecificService('Vitamin A & Obat')"
-                        class="inline-flex items-center gap-2 text-xs font-medium text-olive hover:text-ink transition-colors group"
+                        class="arrow-shift inline-flex items-center gap-2 text-xs font-medium text-olive hover:text-ink transition-colors group"
                       >
                         <span>Daftar Layanan</span>
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i>
@@ -547,7 +556,7 @@
               </article>
 
               <!-- Layanan 04 -->
-              <article class="relative pt-10 md:pt-8">
+              <article class="stagger-item relative pt-10 md:pt-8" style="--stagger-delay: 270ms">
                 <div class="absolute left-0 md:left-1/2 top-0 md:-translate-x-1/2 w-6 h-6 rounded-full bg-olive text-white text-[11px] font-medium flex items-center justify-center z-10 tabular-nums">
                   4
                 </div>
@@ -565,7 +574,7 @@
                       <button
                         type="button"
                         onclick="bookSpecificService('KB / Kesehatan Ibu')"
-                        class="inline-flex items-center gap-2 text-xs font-medium text-olive hover:text-ink transition-colors group"
+                        class="arrow-shift inline-flex items-center gap-2 text-xs font-medium text-olive hover:text-ink transition-colors group"
                       >
                         <span>Daftar Layanan</span>
                         <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i>
@@ -574,7 +583,7 @@
                   </div>
 
                   <div class="pl-10 md:pl-14 flex md:justify-start order-1 md:order-2">
-                    <div class="w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
+                    <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
                         src="https://images.alodokter.com/dk0z4ums3/image/upload/v1788938599/attached_image/poli-kia-tempat-pemantauan-kesehatan-ibu-dan-anak.jpg"
                         alt="Konsultasi gizi dan kesehatan ibu serta anak"
@@ -594,7 +603,7 @@
       <!-- =============================================== -->
       <!-- SECTION 3 (PUB-2): PROFIL, VISI-MISI & PENGURUS -->
       <!-- =============================================== -->
-      <section id="section-profil" aria-labelledby="profile-heading" style="background-color: #F3F5EC;" class="w-full bg-ivory border-t border-hairline/70 py-16 sm:py-24">
+      <section id="section-profil" aria-labelledby="profile-heading" style="background-color: #F3F5EC;" class="reveal-section w-full bg-ivory border-t border-hairline/70 py-16 sm:py-24">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-14">
 
           <!-- Centered Editorial Header -->
@@ -614,7 +623,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
 
             <!-- Card 1: Visi & Misi -->
-            <article class="bg-white border border-hairline rounded-[6px] p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            <article class="card-lift bg-white border border-hairline rounded-[6px] p-6 sm:p-7 flex flex-col justify-between space-y-6">
               <div class="space-y-4">
                 <p class="text-[10px] font-semibold tracking-[0.14em] uppercase text-olive">
                   VISI &amp; MISI KAMI
@@ -634,7 +643,7 @@
             </article>
 
             <!-- Card 2: Ketua Kader -->
-            <article class="bg-sage rounded-[6px] p-4 flex flex-col justify-between">
+            <article class="tilt-card bg-sage rounded-[6px] p-4 flex flex-col justify-between">
               <div>
                 <div class="aspect-[4/3.6] w-full rounded-[4px] overflow-hidden bg-creamcard mb-4">
                   <img
@@ -662,7 +671,7 @@
                 <button
                   type="button"
                   onclick="scrollToHomeSection('section-lokasi')"
-                  class="inline-flex items-center gap-2 text-xs font-medium text-[#2A3022] hover:text-ink transition-colors group"
+                  class="arrow-shift inline-flex items-center gap-2 text-xs font-medium text-[#2A3022] hover:text-ink transition-colors group"
                 >
                   <span>Hubungi Kader</span>
                   <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i>
@@ -671,7 +680,7 @@
             </article>
 
             <!-- Card 3: Bidan Pembina -->
-            <article class="bg-sage rounded-[6px] p-4 flex flex-col justify-between">
+            <article class="tilt-card bg-sage rounded-[6px] p-4 flex flex-col justify-between">
               <div>
                 <div class="aspect-[4/3.6] w-full rounded-[4px] overflow-hidden bg-creamcard mb-4">
                   <img
@@ -699,7 +708,7 @@
                 <button
                   type="button"
                   onclick="navigate('public-booking')"
-                  class="inline-flex items-center gap-2 text-xs font-medium text-[#2A3022] hover:text-ink transition-colors group"
+                  class="arrow-shift inline-flex items-center gap-2 text-xs font-medium text-[#2A3022] hover:text-ink transition-colors group"
                 >
                   <span>Buat Janji Layanan</span>
                   <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i>
@@ -726,7 +735,7 @@
       <!-- ======================================== -->
       <!-- SECTION 4 (PUB-4): LOKASI, KONTAK & PETA -->
       <!-- ======================================== -->
-      <section id="section-lokasi" aria-labelledby="location-heading" class="w-full bg-canvas border-t border-hairline/70 py-16 sm:py-24">
+      <section id="section-lokasi" aria-labelledby="location-heading" class="reveal-section w-full bg-canvas border-t border-hairline/70 py-16 sm:py-24">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
 
           <!-- Centered Editorial Header -->
@@ -744,7 +753,7 @@
 
           <!-- Sage & Cream Split Editorial Card -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
-            <div class="lg:col-span-5 bg-sage rounded-[6px] p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div class="card-lift lg:col-span-5 bg-sage rounded-[6px] p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div class="space-y-5">
                 <p class="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#3D4632]">
                   INFORMASI KUNJUNGAN
@@ -840,14 +849,6 @@
               <span class="inline-flex items-center px-3.5 py-1 rounded-[4px] bg-white text-ink text-[10px] font-semibold tracking-[0.14em] uppercase">
                 DAFTAR ANTREAN
               </span>
-              <button
-                type="button"
-                onclick="navigate('public-home')"
-                class="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white transition-colors"
-              >
-                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                <span>Kembali ke Beranda</span>
-              </button>
             </div>
 
             <h1 class="font-editorial text-5xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
@@ -968,7 +969,7 @@
                 <button
                   id="btn-booking-submit"
                   type="submit"
-                  class="w-full py-3.5 px-6 rounded-[4px] bg-olive hover:bg-olivehover disabled:opacity-60 text-white text-xs sm:text-sm font-medium transition-colors min-h-[46px]"
+                  class="btn-ripple w-full py-3.5 px-6 rounded-[4px] bg-olive hover:bg-olivehover disabled:opacity-60 text-white text-xs sm:text-sm font-medium transition-colors min-h-[46px]"
                 >
                   Konfirmasi &amp; Terbitkan Tiket Antrean
                 </button>
@@ -1008,21 +1009,30 @@
       </div>
 
       <!-- Printable Digital Ticket Card -->
-      <article id="printable-ticket-card" class="bg-creamcard border border-hairline rounded-[6px] overflow-hidden shadow-subtle">
-        <div class="bg-sage text-ink p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#BFC8AE]">
-          <div>
-            <p class="text-[10px] text-olive font-semibold uppercase tracking-[0.14em]">Tiket Antrean Digital</p>
-            <h1 id="ticket-posyandu-name" class="font-editorial text-3xl font-normal mt-0.5 text-ink">Posyandu Akasia</h1>
-            <p id="ticket-date-display" class="text-xs text-[#434A39] mt-1">-</p>
+      <article id="printable-ticket-card" class="ticket-card bg-creamcard border border-hairline rounded-[6px] overflow-hidden shadow-subtle">
+        <div class="ticket-header bg-sage text-ink p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#BFC8AE]">
+          <div class="ticket-brand flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <img
+              src="/favicon.jpeg"
+              alt="Logo Posyandu Akasia"
+              width="44"
+              height="44"
+              class="ticket-logo w-11 h-11 rounded-[8px] bg-white p-1 object-contain shrink-0 border border-white/70 shadow-sm"
+            />
+            <div class="min-w-0">
+              <p class="ticket-kicker text-[10px] text-olive font-semibold uppercase tracking-[0.14em]">Tiket Antrean Digital</p>
+              <h1 id="ticket-posyandu-name" class="ticket-posyandu-name font-editorial text-3xl font-normal mt-0.5 text-ink">Posyandu Akasia</h1>
+              <p id="ticket-date-display" class="ticket-date text-xs text-[#434A39] mt-1">-</p>
+            </div>
           </div>
-          <div class="sm:text-right">
-            <p class="text-[10px] uppercase tracking-[0.14em] text-[#3D4632] font-semibold">Nomor Antrean</p>
-            <p id="ticket-queue-number" class="font-editorial text-5xl sm:text-6xl font-normal tracking-tight tabular-nums text-ink leading-none mt-1">A-01</p>
+          <div class="ticket-queue sm:text-right shrink-0">
+            <p class="ticket-queue-label text-[10px] uppercase tracking-[0.14em] text-[#3D4632] font-semibold">Nomor Antrean</p>
+            <p id="ticket-queue-number" class="ticket-queue-number font-editorial text-5xl sm:text-6xl font-normal tracking-tight tabular-nums text-ink leading-none mt-1">A-01</p>
           </div>
         </div>
 
-        <div class="p-6 sm:p-8 space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-dashed border-[#CFCAC0]">
+        <div class="ticket-body p-6 sm:p-8 space-y-6">
+          <div class="ticket-status-row flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-dashed border-[#CFCAC0]">
             <div class="flex items-center gap-2">
               <span class="text-xs text-muted">Status Pendaftaran:</span>
               <span id="ticket-status-badge" class="px-3 py-1 rounded-[4px] text-xs font-semibold bg-sage text-ink">Terdaftar</span>
@@ -1032,38 +1042,38 @@
             </span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div class="bg-white rounded-[4px] p-3.5 border border-hairline">
-              <p class="text-[11px] text-muted">Nama Anak / Balita</p>
+          <div class="ticket-grid grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div class="ticket-field bg-white rounded-[4px] p-3.5 border border-hairline">
+              <p class="ticket-field-label text-[11px] text-muted">Nama Anak / Balita</p>
               <p id="ticket-child-name" class="font-editorial text-2xl text-ink mt-0.5">-</p>
             </div>
-            <div class="bg-white rounded-[4px] p-3.5 border border-hairline">
-              <p class="text-[11px] text-muted">Usia Anak</p>
+            <div class="ticket-field bg-white rounded-[4px] p-3.5 border border-hairline">
+              <p class="ticket-field-label text-[11px] text-muted">Usia Anak</p>
               <p id="ticket-child-age" class="font-editorial text-2xl text-ink mt-0.5 tabular-nums">-</p>
             </div>
-            <div class="bg-white rounded-[4px] p-3.5 border border-hairline">
-              <p class="text-[11px] text-muted">Nama Ibu / Wali</p>
+            <div class="ticket-field bg-white rounded-[4px] p-3.5 border border-hairline">
+              <p class="ticket-field-label text-[11px] text-muted">Nama Ibu / Wali</p>
               <p id="ticket-mother-name" class="text-sm font-semibold text-ink mt-1">-</p>
             </div>
-            <div class="bg-white rounded-[4px] p-3.5 border border-hairline">
-              <p class="text-[11px] text-muted">Layanan Dipilih</p>
+            <div class="ticket-field bg-white rounded-[4px] p-3.5 border border-hairline">
+              <p class="ticket-field-label text-[11px] text-muted">Layanan Dipilih</p>
               <p id="ticket-service-type" class="text-sm font-semibold text-ink mt-1">-</p>
             </div>
           </div>
 
-          <div class="bg-white border border-hairline rounded-[4px] p-4 space-y-2">
-            <p class="text-xs font-semibold text-olive flex items-center gap-2">
+          <div class="ticket-guide bg-white border border-hairline rounded-[4px] p-4 space-y-2">
+            <p class="ticket-guide-title text-xs font-semibold text-olive flex items-center gap-2">
               <i data-lucide="info" class="w-4 h-4"></i>
               Petunjuk Kedatangan Warga
             </p>
-            <ul class="text-xs text-muted space-y-1 list-disc list-inside leading-relaxed">
+            <ul class="ticket-guide-list text-xs text-muted space-y-1 list-disc list-inside leading-relaxed">
               <li>Harap datang <strong>10 menit sebelum sesi jam kedatangan</strong> Anda dimulai.</li>
               <li>Wajib membawa <strong>Buku KIA (Buku Pink)</strong> dan tunjukkan tiket digital ini di meja pendaftaran kader.</li>
               <li>Jika berhalangan hadir, mohon informasikan kepada kader melalui tombol WhatsApp di bawah.</li>
             </ul>
           </div>
 
-          <div class="no-print flex flex-col sm:flex-row gap-3 pt-2">
+          <div class="ticket-actions no-print flex flex-col sm:flex-row gap-3 pt-2">
             <button
               type="button"
               onclick="window.print()"
@@ -1080,7 +1090,7 @@
               class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-[4px] bg-sage hover:bg-sagehover text-ink text-xs sm:text-sm font-medium transition-colors min-h-[46px]"
             >
               <i data-lucide="message-circle" class="w-4 h-4 text-olive"></i>
-              <span>Konfirmasi ke Kader (WhatsApp)</span>
+              <span>Konfirmasi ke WhatsApp</span>
             </a>
           </div>
         </div>
@@ -1092,10 +1102,6 @@
     <!-- ======================================== -->
     <div id="view-public-check-ticket" class="page-view hidden max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 sm:pt-32 pb-16 space-y-8">
       <div class="text-center max-w-lg mx-auto space-y-4">
-        <button type="button" onclick="navigate('public-home')" class="inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-ink">
-          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-          <span>Kembali ke Beranda</span>
-        </button>
         <div>
           <span class="inline-flex items-center px-3.5 py-1 rounded-[4px] bg-pillbg text-[10px] font-semibold tracking-[0.14em] uppercase text-muted mb-3">
             CEK STATUS ANTREAN
@@ -1129,41 +1135,52 @@
     </div>
 
     <!-- ======================================== -->
-    <!-- VIEW 5: PETUGAS INTERNAL — HALAMAN LOGIN -->
+    <!-- VIEW 5: HALAMAN LOGIN PETUGAS            -->
     <!-- ======================================== -->
     <div id="view-admin-login" class="page-view hidden max-w-md mx-auto px-4 pt-28 sm:pt-36 pb-16">
       <div class="bg-creamcard border border-hairline rounded-[6px] p-6 sm:p-8 space-y-6 shadow-subtle">
         <div class="text-center space-y-2">
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[4px] bg-sage text-[#2A3022] text-[10px] font-semibold tracking-[0.14em] uppercase">
             <i data-lucide="shield" class="w-3 h-3"></i>
-            Panel Internal
+            <span id="auth-mode-badge">Akun Posyandu</span>
           </span>
-          <h1 class="font-editorial text-4xl font-normal text-ink">Masuk Petugas</h1>
-          <p class="text-xs sm:text-sm text-muted">Khusus Admin, Kader, dan Bidan Pembina Posyandu Akasia.</p>
+          <h1 id="auth-mode-title" class="font-editorial text-4xl font-normal text-ink">Login Petugas</h1>
+          <p id="auth-mode-subtitle" class="text-xs sm:text-sm text-muted">Masuk menggunakan akun Admin atau Kader untuk mengakses Panel Internal Posyandu.</p>
         </div>
 
         <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
           <div>
-            <label for="login-username" class="block text-xs font-medium text-ink mb-1.5">Username atau Email</label>
+            <label for="login-username" class="block text-xs font-medium text-ink mb-1.5">Email</label>
             <input
               id="login-username"
-              type="text"
+              type="email"
               required
-              autocomplete="username"
-              placeholder="kader@posyanduakasia.id"
+              autocomplete="email"
+              placeholder="nama@email.com"
               class="w-full px-4 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive"
             />
           </div>
           <div>
             <label for="login-password" class="block text-xs font-medium text-ink mb-1.5">Kata Sandi</label>
-            <input
-              id="login-password"
-              type="password"
-              required
-              autocomplete="current-password"
-              placeholder="••••••••"
-              class="w-full px-4 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive"
-            />
+            <div class="relative">
+              <input
+                id="login-password"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="••••••••"
+                class="w-full pl-4 pr-12 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive"
+              />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('login-password', this)"
+                aria-label="Tampilkan kata sandi"
+                title="Tampilkan / sembunyikan kata sandi"
+                class="absolute inset-y-0 right-0 px-3.5 flex items-center justify-center text-muted hover:text-ink transition-colors"
+              >
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
 
           <div class="flex items-center justify-between pt-1">
@@ -1178,15 +1195,15 @@
           <button
             id="btn-login-submit"
             type="submit"
-            class="w-full py-3 rounded-[4px] bg-olive hover:bg-olivehover disabled:opacity-60 text-white text-sm font-medium transition-colors min-h-[46px]"
+            class="btn-ripple w-full py-3 rounded-[4px] bg-olive hover:bg-olivehover disabled:opacity-60 text-white text-sm font-medium transition-colors min-h-[46px]"
           >
-            Masuk ke Panel Internal
+            Login Petugas
           </button>
         </form>
 
         <div class="bg-sage/60 border border-[#BFC8AE] rounded-[4px] p-4 text-xs text-[#3D4632] space-y-1">
-          <p class="font-semibold text-ink">Akses Terverifikasi Server</p>
-          <p>Gunakan akun petugas yang dikonfigurasi pada environment server (<code class="text-ink font-semibold">.env</code>) untuk masuk ke Panel Internal.</p>
+          <p class="font-semibold text-ink">Autentikasi Supabase</p>
+          <p>Akun Admin/Kader dikelola secara internal melalui Supabase Auth. Tidak tersedia pendaftaran mandiri; hubungi pengelola Posyandu untuk pembuatan atau perubahan akun petugas.</p>
         </div>
       </div>
     </div>
@@ -1201,7 +1218,7 @@
       <div id="admin-sidebar-backdrop" onclick="toggleAdminSidebar(false)" class="hidden fixed inset-0 z-40 bg-black/20 lg:hidden"></div>
 
       <!-- MOBILE ADMIN UNIFIED FROSTED HEADER & DRAWER -->
-      <div class="lg:hidden w-full bg-[#595B55]/85 backdrop-blur-xl border border-white/15 text-white overflow-hidden rounded-[4px] shadow-subtle">
+      <div class="relative z-50 lg:hidden w-full bg-[#595B55]/85 backdrop-blur-xl border border-white/15 text-white overflow-hidden rounded-[4px] shadow-subtle">
         <div class="h-[52px] flex items-center justify-between px-5">
           <button type="button" onclick="navigate('admin-dashboard'); toggleAdminSidebar(false)" class="font-editorial text-xl tracking-[0.06em] uppercase text-white">
             Posyandu Akasia
@@ -1211,6 +1228,7 @@
             id="btn-admin-mobile-menu"
             onclick="toggleAdminSidebar()"
             aria-label="Buka menu panel internal"
+            aria-controls="admin-mobile-drawer"
             aria-expanded="false"
             class="h-full pl-4 flex items-center justify-center text-white hover:opacity-80"
           >
@@ -1239,6 +1257,10 @@
             </button>
             <button type="button" onclick="navigate('admin-profile'); toggleAdminSidebar(false)" class="font-editorial text-[26px] leading-tight text-white hover:text-white/75 transition-colors text-left">
               Profil Posyandu
+            </button>
+            <button type="button" onclick="navigate('admin-history'); toggleAdminSidebar(false)" class="flex items-center gap-2.5 font-editorial text-[26px] leading-tight text-white hover:text-white/75 transition-colors text-left">
+              <span>Riwayat</span>
+              <span id="mobile-badge-history" class="px-2 py-0.5 rounded-[3px] bg-white/20 text-[10px] font-sans font-semibold tabular-nums">0</span>
             </button>
             <button type="button" onclick="navigate('public-home'); toggleAdminSidebar(false)" class="font-editorial text-[26px] leading-tight text-white/85 hover:text-white transition-colors text-left">
               Portal Warga
@@ -1331,6 +1353,14 @@
               </span>
             </button>
 
+            <button type="button" data-admin-route="admin-history" onclick="navigate('admin-history'); toggleAdminSidebar(false)" class="admin-side-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-[4px] text-xs font-medium text-muted hover:text-ink hover:bg-creamcard transition-all">
+              <span class="flex items-center gap-3">
+                <i data-lucide="history" class="w-4 h-4"></i>
+                <span class="font-editorial text-xl leading-none">Riwayat</span>
+              </span>
+              <span id="side-badge-history" class="px-2 py-0.5 rounded-[3px] bg-pillbg border border-hairline text-ink text-[10px] font-semibold tabular-nums">0</span>
+            </button>
+
             <div class="pt-3 mt-3 border-t border-hairline space-y-1">
               <button type="button" onclick="navigate('public-home'); toggleAdminSidebar(false)" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-[4px] text-xs font-medium text-muted hover:text-ink hover:bg-creamcard transition-all">
                 <i data-lucide="globe" class="w-4 h-4"></i>
@@ -1375,33 +1405,16 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <button
-              type="button"
-              onclick="navigate('admin-queues'); setTimeout(() => document.getElementById('ant-search-input')?.focus(), 120)"
-              title="Cari data antrean"
-              class="w-10 h-10 rounded-[4px] bg-creamcard border border-hairline text-ink hover:bg-sage/60 flex items-center justify-center transition-colors"
+          <div id="admin-topbar-period" class="hidden items-center gap-2.5 flex-wrap">
+            <label for="dash-period-filter" class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">Filter Periode</label>
+            <select
+              id="dash-period-filter"
+              onchange="onDashboardPeriodChange(this.value)"
+              aria-label="Filter periode jadwal dashboard"
+              class="min-w-[200px] px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
             >
-              <i data-lucide="search" class="w-4 h-4"></i>
-            </button>
-
-            <button
-              type="button"
-              onclick="navigate('admin-queues')"
-              title="Antrean menunggu verifikasi"
-              class="relative w-10 h-10 rounded-[4px] bg-creamcard border border-hairline text-ink hover:bg-sage/60 flex items-center justify-center transition-colors"
-            >
-              <i data-lucide="bell" class="w-4 h-4"></i>
-              <span id="admin-notif-dot" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-coralbrand"></span>
-            </button>
-
-            <div class="flex items-center gap-2.5 bg-creamcard border border-hairline pl-1.5 pr-4 py-1.5 rounded-[4px]">
-              <div id="admin-user-initials" class="w-8 h-8 rounded-[3px] bg-olive text-white flex items-center justify-center text-xs font-semibold shrink-0">KP</div>
-              <div class="leading-tight">
-                <p class="text-[10px] uppercase tracking-wider text-muted">Petugas Aktif</p>
-                <p id="admin-welcome-user" class="text-xs font-semibold text-ink">Kader Posyandu</p>
-              </div>
-            </div>
+              <option value="all">Semua Periode</option>
+            </select>
           </div>
         </header>
 
@@ -1509,11 +1522,6 @@
                   <h2 class="font-editorial text-2xl sm:text-3xl font-normal text-ink mt-0.5">Statistik Sesi Jam</h2>
                 </div>
                 <div class="flex items-center gap-2">
-                  <select
-                    id="dash-schedule-select"
-                    onchange="renderAdminDashboard()"
-                    class="px-3.5 py-2 rounded-[4px] bg-white border border-hairline text-xs font-medium text-ink focus:border-olive"
-                  ></select>
                   <button type="button" onclick="navigate('admin-schedules')" title="Kelola Sesi" class="w-9 h-9 rounded-[4px] bg-white border border-hairline flex items-center justify-center text-ink hover:bg-sage/50 transition-colors">
                     <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
                   </button>
@@ -1618,12 +1626,12 @@
 
         <!-- VIEW 7: ADMIN QUEUES -->
         <div id="view-admin-queues" class="page-view hidden space-y-5">
-          <div class="bg-creamcard border border-hairline rounded-[6px] p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1">
+          <div class="bg-creamcard border border-hairline rounded-[6px] p-4 sm:p-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <select id="ant-filter-schedule" onchange="onQueueScheduleFilterChange()" class="px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"></select>
               <select id="ant-filter-session" onchange="renderAdminQueues()" class="px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"></select>
               <select id="ant-filter-status" onchange="renderAdminQueues()" class="px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive">
-                <option value="all">Semua Status</option>
+                <option value="all" selected>Semua Status</option>
                 <option value="Terdaftar">Terdaftar (Menunggu)</option>
                 <option value="Hadir">Hadir</option>
                 <option value="Batal">Batal</option>
@@ -1639,44 +1647,9 @@
                 />
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                id="btn-queue-trash-toggle"
-                type="button"
-                onclick="toggleQueueTrashView()"
-                class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-[4px] bg-white border border-hairline hover:border-olive text-ink text-xs font-medium transition-colors min-h-[42px]"
-              >
-                <i data-lucide="archive" class="w-3.5 h-3.5"></i>
-                <span>Arsip Terhapus</span>
-              </button>
-              <button
-                type="button"
-                onclick="navigate('public-booking')"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs font-medium transition-colors min-h-[42px]"
-              >
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>Tambah Antrean</span>
-              </button>
-            </div>
           </div>
 
-          <div class="bg-creamcard border border-hairline rounded-[6px] overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[820px]">
-                <thead>
-                  <tr class="border-b border-hairline bg-pillbg text-[10px] uppercase tracking-[0.12em] text-muted">
-                    <th class="py-4 px-5 font-semibold">No. Antrean &amp; Sesi</th>
-                    <th class="py-4 px-4 font-semibold">Anak / Balita &amp; Usia</th>
-                    <th class="py-4 px-4 font-semibold">Ibu / Wali &amp; Layanan</th>
-                    <th class="py-4 px-4 font-semibold">Status</th>
-                    <th class="py-4 px-4 font-semibold">Catatan Pemeriksaan</th>
-                    <th class="py-4 px-5 font-semibold text-right">Aksi Cepat</th>
-                  </tr>
-                </thead>
-                <tbody id="ant-table-body" class="divide-y divide-hairline text-sm bg-white/75"></tbody>
-              </table>
-            </div>
-          </div>
+          <div id="ant-groups-container" class="space-y-4"></div>
         </div>
 
         <!-- VIEW 8: ADMIN SCHEDULES -->
@@ -1687,7 +1660,7 @@
                 Jadwal Aktif &amp; Tersedia
               </button>
               <button id="tab-sch-trash" type="button" onclick="setScheduleTab('trash')" class="px-4 py-2 rounded-[3px] text-muted hover:text-ink font-medium transition-colors">
-                Arsip Terhapus (Soft Delete)
+                Arsip Jadwal Kosong
               </button>
             </div>
             <button
@@ -1887,6 +1860,84 @@
           </form>
         </div>
 
+        <!-- VIEW 10: ADMIN HISTORY / RIWAYAT -->
+        <div id="view-admin-history" class="page-view hidden space-y-5">
+          <div class="bg-creamcard border border-hairline rounded-[6px] p-4 sm:p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input
+                  id="history-search-input"
+                  type="text"
+                  oninput="onHistoryFilterInput()"
+                  placeholder="Cari nama anak atau orang tua..."
+                  class="w-full pl-10 pr-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+                />
+              </div>
+              <select
+                id="history-period-filter"
+                onchange="setHistoryPeriod(this.value)"
+                aria-label="Filter Periode Posyandu"
+                class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+              >
+                <option value="all">Semua Periode</option>
+              </select>
+              <select
+                id="history-service-filter"
+                onchange="renderAdminHistory()"
+                class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+              >
+                <option value="all">Semua Jenis Layanan</option>
+                <option value="Penimbangan &amp; Gizi">Penimbangan &amp; Gizi</option>
+                <option value="Imunisasi">Imunisasi</option>
+                <option value="Vitamin A &amp; Obat">Vitamin A &amp; Obat</option>
+                <option value="KB / Kesehatan Ibu">KB / Kesehatan Ibu</option>
+              </select>
+              <select
+                id="history-wa-filter"
+                onchange="renderAdminHistory()"
+                class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+              >
+                <option value="all">Semua Status WA</option>
+                <option value="sent">Terkirim WA</option>
+                <option value="pending">Belum Dikirim</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-sage border border-[#BFC8AE] rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-[#3D4632]">TOTAL CATATAN</p>
+                <p id="history-stat-total" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+              </div>
+              <span class="w-9 h-9 rounded-[4px] bg-white/70 text-olive flex items-center justify-center">
+                <i data-lucide="history" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="bg-creamcard border border-hairline rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">TERKIRIM WA</p>
+                <p id="history-stat-sent" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+              </div>
+              <span class="w-9 h-9 rounded-[4px] bg-white border border-hairline text-olive flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="bg-creamcard border border-hairline rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">BELUM DIKIRIM</p>
+                <p id="history-stat-pending" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+              </div>
+              <span class="w-9 h-9 rounded-[4px] bg-white border border-hairline text-[#8A5A2B] flex items-center justify-center">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </span>
+            </div>
+          </div>
+
+          <div id="history-content" class="space-y-4"></div>
+        </div>
+
       </div>
     </div>
   </div>
@@ -1922,34 +1973,112 @@
     </div>
   </footer>
 
-  <!-- ==================== MODAL 1: CATATAN PEMERIKSAAN (ANT-4) ==================== -->
+  <!-- ==================== MODAL 1: HASIL PEMERIKSAAN / CATATAN (ANT-4) ==================== -->
   <div id="modal-exam-note" role="dialog" aria-modal="true" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkblock/50 backdrop-blur-sm">
-    <div class="bg-creamcard border border-hairline rounded-[6px] w-full max-w-md p-6 sm:p-7 space-y-5 shadow-2xl">
+    <div class="bg-creamcard border border-hairline rounded-[6px] w-full max-w-2xl p-6 sm:p-7 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-olive">Catatan Pemeriksaan</span>
+          <span id="exam-modal-kicker" class="text-[10px] font-semibold uppercase tracking-[0.14em] text-olive">Hasil Pemeriksaan</span>
           <h3 id="exam-modal-child" class="font-editorial text-2xl font-normal text-ink mt-0.5">-</h3>
+          <p id="exam-modal-subtitle" class="text-xs text-muted mt-1"></p>
         </div>
-        <button type="button" onclick="closeExamModal()" class="w-9 h-9 rounded-[4px] bg-white border border-hairline hover:bg-sage/50 flex items-center justify-center">
+        <button type="button" onclick="closeExamModal()" class="w-9 h-9 rounded-[4px] bg-white border border-hairline hover:bg-sage/50 flex items-center justify-center shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
       <form onsubmit="handleSaveExamNote(event)" class="space-y-4">
         <input type="hidden" id="exam-booking-id" />
+        <input type="hidden" id="exam-history-id" />
+        <input type="hidden" id="exam-schedule-id" />
+        <input type="hidden" id="exam-queue-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="exam-date" class="block text-xs font-medium text-ink mb-1.5">Tanggal Posyandu *</label>
+            <input id="exam-date" type="date" required class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm tabular-nums text-ink focus:border-olive" />
+          </div>
+          <div>
+            <label for="exam-child-name" class="block text-xs font-medium text-ink mb-1.5">Nama Anak *</label>
+            <input id="exam-child-name" type="text" required placeholder="Nama balita" class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive" />
+          </div>
+          <div>
+            <label for="exam-age-months" class="block text-xs font-medium text-ink mb-1.5">Usia (bulan)</label>
+            <input id="exam-age-months" type="number" min="0" max="240" step="1" placeholder="0" class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm tabular-nums text-ink focus:border-olive" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="exam-parent-name" class="block text-xs font-medium text-ink mb-1.5">Nama Ibu / Orang Tua *</label>
+            <input id="exam-parent-name" type="text" required placeholder="Nama ibu/wali" class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive" />
+          </div>
+          <div>
+            <label for="exam-wa-number" class="block text-xs font-medium text-ink mb-1.5">Nomor WhatsApp *</label>
+            <input id="exam-wa-number" type="text" required placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm tabular-nums text-ink focus:border-olive" />
+          </div>
+          <div>
+            <label for="exam-service-type" class="block text-xs font-medium text-ink mb-1.5">Jenis Layanan *</label>
+            <select id="exam-service-type" required class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive">
+              <option value="Penimbangan &amp; Gizi">Penimbangan &amp; Gizi</option>
+              <option value="Imunisasi">Imunisasi</option>
+              <option value="Vitamin A &amp; Obat">Vitamin A &amp; Obat</option>
+              <option value="KB / Kesehatan Ibu">KB / Kesehatan Ibu</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-hairline">
+          <div>
+            <label for="exam-weight" class="block text-xs font-medium text-ink mb-1.5">Berat Badan (kg)</label>
+            <input id="exam-weight" type="number" min="0.5" max="100" step="0.01" placeholder="Contoh: 10.8" class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm tabular-nums text-ink focus:border-olive" />
+          </div>
+          <div>
+            <label for="exam-height" class="block text-xs font-medium text-ink mb-1.5">Tinggi Badan (cm)</label>
+            <input id="exam-height" type="number" min="10" max="250" step="0.01" placeholder="Contoh: 81" class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm tabular-nums text-ink focus:border-olive" />
+          </div>
+          <div>
+            <label for="exam-head" class="block text-xs font-medium text-ink mb-1.5">Lingkar Kepala (cm)</label>
+            <input id="exam-head" type="number" min="10" max="100" step="0.01" placeholder="Contoh: 46.5" class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm tabular-nums text-ink focus:border-olive" />
+          </div>
+        </div>
+
         <div>
-          <label for="exam-note-input" class="block text-xs font-medium text-ink mb-1.5">Hasil Pemeriksaan (BB, TB, Imunisasi / Saran Kader)</label>
+          <label for="exam-immunization" class="block text-xs font-medium text-ink mb-1.5">Imunisasi / Vitamin yang Diberikan</label>
+          <input id="exam-immunization" type="text" placeholder="Contoh: Vitamin A Merah, Imunisasi Polio tetes" class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive" />
+        </div>
+
+        <div>
+          <label for="exam-notes" class="block text-xs font-medium text-ink mb-1.5">Catatan Kesehatan &amp; Saran Kader</label>
           <textarea
-            id="exam-note-input"
-            rows="4"
-            placeholder="Contoh: BB 10.8 kg, TB 81 cm, diberi Vitamin A Merah. Nafsu makan baik."
+            id="exam-notes"
+            rows="3"
+            placeholder="Contoh: Nafsu makan baik, berat badan naik. Lanjutkan MPASI dan jadwalkan penimbangan bulan depan."
             class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive"
           ></textarea>
         </div>
-        <div class="flex justify-end gap-2">
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-hairline">
           <button type="button" onclick="closeExamModal()" class="px-5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs font-medium text-ink">Batal</button>
-          <button type="submit" class="px-6 py-2.5 rounded-[4px] bg-olive hover:bg-olivehover text-xs font-medium text-white">Simpan Catatan</button>
+          <button id="exam-submit-btn" type="submit" class="px-6 py-2.5 rounded-[4px] bg-olive hover:bg-olivehover text-xs font-medium text-white">Simpan Hasil Pemeriksaan</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REKAM JEJAK BALITA ==================== -->
+  <div id="modal-child-track" role="dialog" aria-modal="true" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-darkblock/50 backdrop-blur-sm">
+    <div class="bg-creamcard border border-hairline rounded-[6px] w-full max-w-3xl p-6 sm:p-7 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-olive">Rekam Jejak Balita</span>
+          <h3 id="child-track-title" class="font-editorial text-3xl font-normal text-ink mt-0.5">-</h3>
+          <p id="child-track-meta" class="text-xs text-muted mt-1"></p>
+        </div>
+        <button type="button" onclick="closeChildTrackModal()" class="w-9 h-9 rounded-[4px] bg-white border border-hairline hover:bg-sage/50 flex items-center justify-center shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="child-track-content" class="space-y-3"></div>
     </div>
   </div>
 
@@ -2033,6 +2162,7 @@
   </div>
 
   <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/api.js"></script>
   <script src="js/script.js"></script>
 </body>

@@ -99,4 +99,57 @@ function validateProfile(req, res, next) {
   next();
 }
 
-module.exports = { validateBooking, validateSchedule, validateStatus, validateProfile };
+function validateHistory(req, res, next) {
+  const {
+    scheduleDate,
+    childName,
+    parentName,
+    whatsappNumber,
+    serviceType,
+    weightKg,
+    heightCm,
+    headCircumferenceCm,
+    childAgeMonths
+  } = req.body;
+  const errors = [];
+
+  if (!scheduleDate || Number.isNaN(Date.parse(scheduleDate))) {
+    errors.push('Tanggal pemeriksaan tidak valid.');
+  }
+  if (!childName || String(childName).trim().length < 2) {
+    errors.push('Nama anak minimal 2 karakter.');
+  }
+  if (!parentName || String(parentName).trim().length < 2) {
+    errors.push('Nama orang tua/wali minimal 2 karakter.');
+  }
+  const cleanWa = String(whatsappNumber || '').replace(/[\s-]/g, '');
+  if (!/^(08|628|\+628)[0-9]{7,13}$/.test(cleanWa)) {
+    errors.push('Format nomor WhatsApp tidak valid.');
+  }
+  if (serviceType && !ALLOWED_SERVICES.includes(serviceType)) {
+    errors.push('Jenis layanan tidak valid.');
+  }
+  if (childAgeMonths !== undefined && childAgeMonths !== null && childAgeMonths !== '') {
+    const age = Number(childAgeMonths);
+    if (!Number.isFinite(age) || age < 0 || age > 240) {
+      errors.push('Usia anak (bulan) tidak valid.');
+    }
+  }
+  const numericFields = [
+    ['Berat badan', weightKg, 0.5, 100],
+    ['Tinggi badan', heightCm, 10, 250],
+    ['Lingkar kepala', headCircumferenceCm, 10, 100]
+  ];
+  numericFields.forEach(([label, value, min, max]) => {
+    if (value === undefined || value === null || value === '') return;
+    const num = Number(value);
+    if (!Number.isFinite(num) || num < min || num > max) {
+      errors.push(`${label} harus berupa angka antara ${min} dan ${max}.`);
+    }
+  });
+
+  if (errors.length > 0) return res.status(400).json({ message: 'Validasi riwayat gagal.', errors });
+  next();
+}
+
+module.exports = { validateBooking, validateSchedule, validateStatus, validateProfile, validateHistory };

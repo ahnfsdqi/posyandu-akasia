@@ -1,30 +1,89 @@
-const jwt = require('jsonwebtoken');
+const { supabaseAdmin, ensureSupabaseAdmin } = require('../config/supabase');
+const authService = require('../services/authService');
+const { normalizeRole, STAFF_ROLES } = require('../utils/roles');
 
-function requireAuth(req, res, next) {
+function extractBearerToken(req) {
   const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  return header.startsWith('Bearer ') ? header.slice(7).trim() : null;
+}
+
+async function resolveAuthUser(token) {
+  const admin = ensureSupabaseAdmin();
+  const { data, error } = await admin.auth.getUser(token);
+
+  if (error || !data?.user) {
+    const err = new Error('Sesi login tidak valid atau telah berakhir.');
+    err.status = 401;
+    throw err;
+  }
+
+  const profile = await authService.syncUserProfile(data.user);
+  return {
+    authUser: data.user,
+    user: authService.buildUserResponse(data.user, profile)
+  };
+}
+
+async function requireAuth(req, res, next) {
+  const token = extractBearerToken(req);
   if (!token) {
     return res.status(401).json({ message: 'Akses ditolak. Silakan login terlebih dahulu.' });
   }
+
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    const { authUser, user } = await resolveAuthUser(token);
+    req.authUser = authUser;
+    req.accessToken = token;
+    req.user = user;
     next();
-  } catch {
-    return res.status(401).json({ message: 'Sesi login tidak valid atau telah berakhir.' });
+  } catch (err) {
+    const status = err.status || 500;
+    const message =
+      status === 401
+        ? 'Sesi login tidak valid atau telah berakhir.'
+        : err.message || 'Gagal memverifikasi sesi login.';
+    return res.status(status).json({ message });
   }
 }
 
-function optionalAuth(req, res, next) {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
-  if (token) {
-    try {
-      req.user = jwt.verify(token, process.env.JWT_SECRET);
-    } catch {
-      req.user = null;
-    }
+async function optionalAuth(req, res, next) {
+  const token = extractBearerToken(req);
+  if (!token) {
+    req.user = null;
+    return next();
+  }
+
+  try {
+    const { authUser, user } = await resolveAuthUser(token);
+    req.authUser = authUser;
+    req.accessToken = token;
+    req.user = user;
+  } catch {
+    req.authUser = null;
+    req.user = null;
   }
   next();
 }
 
-module.exports = { requireAuth, optionalAuth };
+function requireRole(...roles) {
+  const allowedRoles = roles.flat().map((role) => normalizeRole(role));
+
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ message: 'Akses ditolak. Silakan login terlebih dahulu.' });
+    }
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        message: 'Akses ditolak. Fitur ini hanya untuk Admin/Kader Posyandu.'
+      });
+    }
+    next();
+  };
+}
+
+module.exports = {
+  requireAuth,
+  optionalAuth,
+  requireRole,
+  STAFF_ROLES
+};

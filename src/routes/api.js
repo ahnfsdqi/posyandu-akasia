@@ -1,35 +1,50 @@
 const express = require('express');
 const ctrl = require('../controllers/posyanduController');
-const { requireAuth, optionalAuth } = require('../middlewares/auth');
-const { validateBooking, validateSchedule, validateStatus, validateProfile } = require('../middlewares/validate');
+const { requireAuth, optionalAuth, requireRole, STAFF_ROLES } = require('../middlewares/auth');
+const {
+  validateBooking,
+  validateSchedule,
+  validateStatus,
+  validateProfile,
+  validateHistory
+} = require('../middlewares/validate');
 
 const router = express.Router();
+const staffOnly = requireRole(...STAFF_ROLES);
 
 // Public & External API
 router.get('/bootstrap', optionalAuth, ctrl.bootstrap);
 router.get('/weather', ctrl.weather);
+router.get('/config/public', ctrl.publicConfig);
 
-// Auth (Login & Logout)
+// Auth (Supabase Auth)
 router.post('/auth/login', ctrl.login);
+router.post('/auth/register', ctrl.register);
 router.post('/auth/logout', ctrl.logout);
 router.get('/auth/me', requireAuth, ctrl.me);
 
 // Bookings (CRUD + Soft Delete + Restore)
 router.post('/bookings', validateBooking, ctrl.createBooking);
 router.get('/bookings/search', ctrl.searchBookings);
-router.patch('/bookings/:id/status', requireAuth, validateStatus, ctrl.updateBookingStatus);
-router.patch('/bookings/:id/note', requireAuth, ctrl.updateBookingNote);
-router.delete('/bookings/:id', requireAuth, ctrl.softDeleteBooking);
-router.patch('/bookings/:id/restore', requireAuth, ctrl.restoreBooking);
+router.patch('/bookings/:id/status', requireAuth, staffOnly, validateStatus, ctrl.updateBookingStatus);
+router.patch('/bookings/:id/note', requireAuth, staffOnly, ctrl.updateBookingNote);
+router.delete('/bookings/:id', requireAuth, staffOnly, ctrl.softDeleteBooking);
+router.patch('/bookings/:id/restore', requireAuth, staffOnly, ctrl.restoreBooking);
 
 // Schedules (CRUD + Soft Delete + Restore)
-router.post('/schedules', requireAuth, validateSchedule, ctrl.createSchedule);
-router.put('/schedules/:id', requireAuth, validateSchedule, ctrl.updateSchedule);
-router.patch('/schedules/:id/toggle', requireAuth, ctrl.toggleSchedule);
-router.delete('/schedules/:id', requireAuth, ctrl.softDeleteSchedule);
-router.patch('/schedules/:id/restore', requireAuth, ctrl.restoreSchedule);
+router.post('/schedules', requireAuth, staffOnly, validateSchedule, ctrl.createSchedule);
+router.put('/schedules/:id', requireAuth, staffOnly, validateSchedule, ctrl.updateSchedule);
+router.patch('/schedules/:id/toggle', requireAuth, staffOnly, ctrl.toggleSchedule);
+router.delete('/schedules/:id', requireAuth, staffOnly, ctrl.softDeleteSchedule);
+router.patch('/schedules/:id/restore', requireAuth, staffOnly, ctrl.restoreSchedule);
+
+// Riwayat / Rekapitulasi Hasil Pemeriksaan (Panel Internal)
+router.get('/history', requireAuth, staffOnly, ctrl.listHistory);
+router.post('/history', requireAuth, staffOnly, validateHistory, ctrl.createHistory);
+router.put('/history/:id', requireAuth, staffOnly, validateHistory, ctrl.updateHistory);
+router.patch('/history/:id/wa-sent', requireAuth, staffOnly, ctrl.markHistoryWaSent);
 
 // Profile
-router.put('/profile', requireAuth, validateProfile, ctrl.updateProfile);
+router.put('/profile', requireAuth, staffOnly, validateProfile, ctrl.updateProfile);
 
 module.exports = router;
