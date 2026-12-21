@@ -37,6 +37,10 @@
       "dest": "src/app.js"
     },
     {
+      "src": "/og-image.png",
+      "dest": "public/og-image.png"
+    },
+    {
       "src": "/",
       "dest": "public/index.html"
     },

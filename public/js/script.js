@@ -1032,7 +1032,7 @@ function renderPublicHome() {
               <img
                 src="${photoUrl}"
                 alt="${escapeHtml(ses.name)}"
-                onerror="this.onerror=null; this.src='https://placehold.co/600x480/EFEFE7/4A553D?text=Sesi+${encodeURIComponent(ses.prefix || idx + 1)}';"
+                onerror="this.onerror=null; this.src='https://placehold.co/600x480/EFEFE7/4A553D?text=Sesi+${encodeURIComponent(String(ses.prefix || idx + 1)).replace(/'/g, '%27')}';"
                 class="w-full h-full object-cover"
               />
               <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-[3px] text-[10px] font-semibold tracking-wider uppercase ${isFull ? 'bg-coralbrand text-ink' : 'bg-white/90 text-ink'}">

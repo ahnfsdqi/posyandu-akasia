@@ -1,6 +1,7 @@
 const express = require('express');
 const ctrl = require('../controllers/posyanduController');
 const { requireAuth, optionalAuth, requireRole, STAFF_ROLES } = require('../middlewares/auth');
+const { loginRateLimiter, bookingRateLimiter } = require('../middlewares/rateLimit');
 const {
   validateBooking,
   validateSchedule,
@@ -18,13 +19,13 @@ router.get('/weather', ctrl.weather);
 router.get('/config/public', ctrl.publicConfig);
 
 // Auth (Supabase Auth)
-router.post('/auth/login', ctrl.login);
+router.post('/auth/login', loginRateLimiter, ctrl.login);
 router.post('/auth/register', ctrl.register);
 router.post('/auth/logout', ctrl.logout);
 router.get('/auth/me', requireAuth, ctrl.me);
 
 // Bookings (CRUD + Soft Delete + Restore)
-router.post('/bookings', validateBooking, ctrl.createBooking);
+router.post('/bookings', bookingRateLimiter, validateBooking, ctrl.createBooking);
 router.get('/bookings/search', ctrl.searchBookings);
 router.patch('/bookings/:id/status', requireAuth, staffOnly, validateStatus, ctrl.updateBookingStatus);
 router.patch('/bookings/:id/note', requireAuth, staffOnly, ctrl.updateBookingNote);

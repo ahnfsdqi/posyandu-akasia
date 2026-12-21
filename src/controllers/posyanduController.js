@@ -4,12 +4,17 @@ const model = require('../models/posyanduModel');
 const weatherService = require('../services/weatherService');
 const { getPublicSupabaseConfig } = require('../config/supabase');
 const { isStaffRole } = require('../utils/roles');
+const { getErrorStatus, getPublicErrorMessage } = require('../utils/errors');
 
 const handle = (fn) => async (req, res) => {
   try {
     await fn(req, res);
   } catch (err) {
-    res.status(err.status || 500).json({ message: err.message || 'Terjadi kesalahan internal server.' });
+    const status = getErrorStatus(err);
+    if (status >= 500) {
+      console.error('[API ERROR]', err);
+    }
+    res.status(status).json({ message: getPublicErrorMessage(err) });
   }
 };
 

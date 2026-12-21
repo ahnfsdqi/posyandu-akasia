@@ -1,6 +1,7 @@
 const { supabaseAdmin, ensureSupabaseAdmin } = require('../config/supabase');
 const authService = require('../services/authService');
 const { normalizeRole, STAFF_ROLES } = require('../utils/roles');
+const { getErrorStatus, getPublicErrorMessage } = require('../utils/errors');
 
 function extractBearerToken(req) {
   const header = req.headers.authorization || '';
@@ -37,11 +38,14 @@ async function requireAuth(req, res, next) {
     req.user = user;
     next();
   } catch (err) {
-    const status = err.status || 500;
+    const status = getErrorStatus(err);
+    if (status >= 500) {
+      console.error('[AUTH ERROR]', err);
+    }
     const message =
       status === 401
         ? 'Sesi login tidak valid atau telah berakhir.'
-        : err.message || 'Gagal memverifikasi sesi login.';
+        : getPublicErrorMessage(err, 'Gagal memverifikasi sesi login.');
     return res.status(status).json({ message });
   }
 }
