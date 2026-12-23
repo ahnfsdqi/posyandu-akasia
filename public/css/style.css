@@ -457,6 +457,8 @@ strong.skeleton,
 .services-marquee {
   position: relative;
   overflow: hidden;
+  white-space: nowrap;
+  display: flex;
   background: linear-gradient(90deg, #4A553D 0%, #5C6B4B 50%, #4A553D 100%);
   color: #F3F5EC;
   border-top: 1px solid rgba(255, 255, 255, 0.10);
@@ -467,20 +469,16 @@ strong.skeleton,
 .services-marquee-track {
   display: flex;
   width: max-content;
-  animation: marqueeScroll 28s linear infinite;
+  flex-shrink: 0;
+  animation: marquee 25s linear infinite;
   will-change: transform;
-}
-
-.services-marquee:hover .services-marquee-track,
-.services-marquee:focus-within .services-marquee-track {
-  animation-play-state: paused;
 }
 
 .services-marquee-group {
   display: flex;
   align-items: center;
-  gap: 2.5rem;
-  padding-right: 2.5rem;
+  flex-shrink: 0;
+  min-width: 100%;
   white-space: nowrap;
   font-size: 0.72rem;
   letter-spacing: 0.08em;
@@ -488,10 +486,19 @@ strong.skeleton,
   font-weight: 600;
 }
 
+/* Pastikan tiap grup minimal selebar layar (termasuk desktop lebar) agar
+   dua grup identik selalu menutup penuh area pandang tanpa celah kosong. */
+.services-marquee .services-marquee-group {
+  min-width: 100vw;
+}
+
 .services-marquee-item {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex: 1 0 auto;
   gap: 0.6rem;
+  padding: 0 1.25rem;
 }
 
 .services-marquee-dot {
@@ -503,7 +510,7 @@ strong.skeleton,
   flex-shrink: 0;
 }
 
-@keyframes marqueeScroll {
+@keyframes marquee {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }
 }
@@ -535,8 +542,8 @@ strong.skeleton,
   }
 
   .services-marquee-track {
-    animation: none !important;
-    transform: none !important;
+    animation: marquee 25s linear infinite !important;
+    animation-play-state: running !important;
   }
 
   .hero-aurora,
