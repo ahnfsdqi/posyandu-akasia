@@ -960,12 +960,9 @@ function renderPublicHome() {
     .map(
       (c, i) => `
       <div class="stagger-item h-full min-w-0" style="--stagger-delay: ${i * 90}ms">
-        <div class="card-lift p-3 sm:p-4 rounded-[6px] bg-white border border-hairline flex flex-col justify-between gap-1.5 sm:gap-2 h-full min-w-0">
-          <p class="text-[9px] sm:text-[10px] font-semibold tracking-[0.1em] sm:tracking-[0.12em] uppercase text-olive">KADER 0${i + 1}</p>
-          <div class="min-w-0">
-            <p class="font-editorial text-base sm:text-xl text-ink leading-snug break-words">${escapeHtml(c.name)}</p>
-            <p class="text-[11px] sm:text-xs text-muted mt-0.5 leading-snug break-words">${escapeHtml(c.role)}</p>
-          </div>
+        <div class="card-lift p-4 sm:p-5 rounded-[6px] bg-white border border-hairline flex flex-col items-center justify-center text-center gap-1 sm:gap-1.5 h-full min-w-0">
+          <p class="font-editorial text-base sm:text-xl text-ink leading-snug break-words w-full">${escapeHtml(c.name)}</p>
+          <p class="text-[11px] sm:text-xs text-muted leading-snug break-words w-full">${escapeHtml(c.role)}</p>
         </div>
       </div>`
     )
