@@ -2,7 +2,7 @@
 
 Aplikasi web terpadu untuk manajemen jadwal pelayanan, pendaftaran antrean digital berbasis sesi jam kedatangan, dan monitoring kehadiran ibu serta balita di **Posyandu Akasia**.
 
-- **Live Demo:** [https://posyandu-akasia.onrender.com](https://posyandu-akasia.onrender.com)
+- **Live Demo:** [https://posyandu-akasia.vercel.app](https://posyandu-akasia.vercel.app)
 - **Repositori GitHub:** [https://github.com/ahnfsdqi/posyandu-akasia](https://github.com/ahnfsdqi/posyandu-akasia)
 
 ---
