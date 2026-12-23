@@ -848,21 +848,16 @@ function navigate(route) {
   }
 
   const mobileLoginBtn = document.getElementById('mobile-btn-login');
-  const mobileAuthActions = document.getElementById('mobile-auth-actions');
-  const mobileUserBadge = document.getElementById('mobile-user-badge');
   const mobilePortalBtn = document.getElementById('mobile-btn-portal');
-  if (mobileLoginBtn) mobileLoginBtn.classList.toggle('hidden', Boolean(loggedInUser));
-  if (mobileAuthActions) {
-    mobileAuthActions.classList.toggle('hidden', !loggedInUser);
-    mobileAuthActions.classList.toggle('flex', Boolean(loggedInUser));
-  }
-  if (mobileUserBadge) {
-    mobileUserBadge.classList.toggle('hidden', !loggedInUser);
-    mobileUserBadge.textContent = loggedInUser
-      ? `${loggedInUser.fullName || 'Pengguna'} (${getRoleLabel(loggedInUser.role)})`
-      : '';
-  }
-  if (mobilePortalBtn) mobilePortalBtn.classList.toggle('hidden', !isStaffUser());
+  const mobileLogoutBtn = document.getElementById('mobile-btn-logout');
+  const setMobileActionVisible = (el, visible) => {
+    if (!el) return;
+    el.classList.toggle('hidden', !visible);
+    el.classList.toggle('inline-flex', visible);
+  };
+  setMobileActionVisible(mobileLoginBtn, !loggedInUser);
+  setMobileActionVisible(mobilePortalBtn, Boolean(loggedInUser) && isStaffUser());
+  setMobileActionVisible(mobileLogoutBtn, Boolean(loggedInUser));
 
   if (loggedInUser) {
     const toggleBtn = document.getElementById('btn-toggle-portal');
