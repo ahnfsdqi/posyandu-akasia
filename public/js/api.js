@@ -179,15 +179,31 @@ async function apiRequest(endpoint, options = {}) {
 const ClientValidator = {
   booking(data) {
     const errors = [];
-    if (!data.motherName || data.motherName.length < 3) errors.push('Nama ibu/wali minimal 3 karakter.');
-    if (!/^(08|628|\+628)[0-9]{7,13}$/.test(data.whatsappNumber.replace(/[\s-]/g, ''))) {
+    const motherName = String(data.motherName || '').trim();
+    const whatsappNumber = String(data.whatsappNumber || '').trim();
+    const childName = String(data.childName || '').trim();
+    const childBirthDate = String(data.childBirthDate || '').trim();
+
+    if (!motherName) errors.push('Nama ibu/wali wajib diisi.');
+    else if (motherName.length < 3) errors.push('Nama ibu/wali minimal 3 karakter.');
+
+    if (!whatsappNumber) {
+      errors.push('Nomor WhatsApp wajib diisi.');
+    } else if (!/^(08|628|\+628)[0-9]{7,13}$/.test(whatsappNumber.replace(/[\s-]/g, ''))) {
       errors.push('Format nomor WhatsApp tidak valid (gunakan 08... atau 628...).');
     }
-    if (!data.childName || data.childName.length < 2) errors.push('Nama anak minimal 2 karakter.');
-    if (!data.childBirthDate || new Date(data.childBirthDate) > new Date()) {
-      errors.push('Tanggal lahir anak tidak boleh di masa depan.');
+
+    if (!childName) errors.push('Nama lengkap anak wajib diisi.');
+    else if (childName.length < 2) errors.push('Nama anak minimal 2 karakter.');
+
+    if (!childBirthDate) {
+      errors.push('Tanggal lahir anak wajib diisi.');
+    } else if (Number.isNaN(Date.parse(childBirthDate)) || new Date(`${childBirthDate}T23:59:59`) > new Date()) {
+      errors.push('Tanggal lahir anak tidak valid atau tidak boleh di masa depan.');
     }
-    if (!data.sessionId) errors.push('Silakan pilih sesi jam kedatangan.');
+
+    if (!data.serviceType) errors.push('Silakan pilih layanan kesehatan yang dibutuhkan.');
+    if (!data.sessionId) errors.push('Silakan pilih sesi jam kedatangan yang masih tersedia.');
     return errors;
   },
   schedule(data) {
@@ -249,6 +265,18 @@ window.PosyanduAPI = {
     apiRequest('/bookings', { method: 'POST', body: JSON.stringify(payload) }),
   searchBookings: (q) =>
     apiRequest(`/bookings/search?q=${encodeURIComponent(q)}`, { method: 'GET' }),
+  verifyBookingWa: (id, payload) =>
+    apiRequest(`/bookings/${encodeURIComponent(id)}/verify-wa`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      skipAuth: true
+    }),
+  cancelBooking: (id, payload) =>
+    apiRequest(`/bookings/${encodeURIComponent(id)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      skipAuth: true
+    }),
   updateBookingStatus: (id, status) =>
     apiRequest(`/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   updateBookingNote: (id, examinationNotes) =>
@@ -269,6 +297,17 @@ window.PosyanduAPI = {
     apiRequest(`/schedules/${id}`, { method: 'DELETE' }),
   restoreSchedule: (id) =>
     apiRequest(`/schedules/${id}/restore`, { method: 'PATCH' }),
+
+  // Rekap Kehadiran & Arsip Antrean (Panel Internal)
+  getAttendanceRecap: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.period) query.set('period', params.period);
+    if (params.date) query.set('date', params.date);
+    if (params.scheduleId) query.set('scheduleId', params.scheduleId);
+    if (params.status) query.set('status', params.status);
+    const qs = query.toString();
+    return apiRequest(`/attendance-recap${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  },
 
   // Riwayat / Rekapitulasi Hasil Pemeriksaan
   getHistory: (params = {}) => {

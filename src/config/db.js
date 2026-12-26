@@ -101,9 +101,14 @@ async function initDatabase() {
       service_type TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'Terdaftar',
       examination_notes TEXT DEFAULT '',
+      cancellation_reason TEXT DEFAULT '',
+      cancelled_at TIMESTAMPTZ DEFAULT NULL,
       deleted_at TIMESTAMPTZ DEFAULT NULL,
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
+
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS cancellation_reason TEXT DEFAULT '';
+    ALTER TABLE bookings ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMPTZ DEFAULT NULL;
   `);
 
   // Riwayat / rekapitulasi hasil pemeriksaan pasien (terhubung opsional ke antrean & jadwal).

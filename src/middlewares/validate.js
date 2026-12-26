@@ -70,6 +70,37 @@ function validateStatus(req, res, next) {
   next();
 }
 
+function validateCancelBooking(req, res, next) {
+  const body = req.body || {};
+  const last4 = String(body.last4Wa ?? body.last4 ?? body.waLast4 ?? '').trim();
+  const reason = body.reason === undefined || body.reason === null ? '' : String(body.reason).trim();
+  const errors = [];
+
+  if (!/^[0-9]{4}$/.test(last4)) {
+    errors.push('Masukkan 4 digit terakhir nomor WhatsApp pendaftar (angka saja).');
+  }
+  if (reason.length > 200) {
+    errors.push('Alasan pembatalan maksimal 200 karakter.');
+  }
+
+  if (errors.length > 0) return res.status(400).json({ message: 'Validasi pembatalan gagal.', errors });
+  req.cancelPayload = { last4, last4Wa: last4, reason };
+  next();
+}
+
+function validateVerifyBookingWa(req, res, next) {
+  const body = req.body || {};
+  const last4 = String(body.last4Wa ?? body.last4 ?? body.waLast4 ?? '').trim();
+  if (!/^[0-9]{4}$/.test(last4)) {
+    return res.status(400).json({
+      message: 'Validasi verifikasi tiket gagal.',
+      errors: ['Masukkan 4 digit terakhir nomor WhatsApp (angka saja).']
+    });
+  }
+  req.verifyWaPayload = { last4, last4Wa: last4 };
+  next();
+}
+
 function validateProfile(req, res, next) {
   const {
     name,
@@ -152,4 +183,12 @@ function validateHistory(req, res, next) {
   next();
 }
 
-module.exports = { validateBooking, validateSchedule, validateStatus, validateProfile, validateHistory };
+module.exports = {
+  validateBooking,
+  validateSchedule,
+  validateStatus,
+  validateCancelBooking,
+  validateVerifyBookingWa,
+  validateProfile,
+  validateHistory
+};

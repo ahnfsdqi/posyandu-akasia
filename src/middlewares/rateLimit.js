@@ -120,9 +120,29 @@ const bookingRateLimiter = createMemoryRateLimiter({
     'Terlalu banyak permintaan pendaftaran antrean. Silakan coba lagi beberapa menit lagi.'
 });
 
+// Batasi percobaan verifikasi 4 digit WhatsApp yang gagal (mencegah brute force).
+const cancelBookingRateLimiter = createMemoryRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 6,
+  countFailedOnly: true,
+  message:
+    'Terlalu banyak percobaan pembatalan yang gagal. Silakan coba lagi dalam 10 menit.'
+});
+
+// Batasi percobaan verifikasi 4 digit WhatsApp saat membuka tiket lengkap (mencegah brute force).
+const verifyBookingWaRateLimiter = createMemoryRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  max: 8,
+  countFailedOnly: true,
+  message:
+    'Terlalu banyak percobaan verifikasi yang gagal. Silakan coba lagi dalam 10 menit.'
+});
+
 module.exports = {
   createMemoryRateLimiter,
   loginRateLimiter,
   bookingRateLimiter,
+  cancelBookingRateLimiter,
+  verifyBookingWaRateLimiter,
   getClientIp
 };

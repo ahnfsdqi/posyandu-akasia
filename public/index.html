@@ -106,7 +106,8 @@
           <button type="button" data-route="admin-queues" onclick="navigate('admin-queues')" class="nav-link px-3 py-1.5">Antrean</button>
           <button type="button" data-route="admin-schedules" onclick="navigate('admin-schedules')" class="nav-link px-3 py-1.5">Jadwal</button>
           <button type="button" data-route="admin-profile" onclick="navigate('admin-profile')" class="nav-link px-3 py-1.5">Profil</button>
-          <button type="button" data-route="admin-history" onclick="navigate('admin-history')" class="nav-link px-3 py-1.5">Riwayat</button>
+          <button type="button" data-route="admin-history" onclick="navigate('admin-history')" class="nav-link px-3 py-1.5">Riwayat Pemeriksaan</button>
+          <button type="button" data-route="admin-recap" onclick="navigate('admin-recap')" class="nav-link px-3 py-1.5">Rekap Kehadiran</button>
         </nav>
 
         <!-- Right Action Slot -->
@@ -205,7 +206,10 @@
             Profil Posyandu
           </button>
           <button type="button" onclick="navigate('admin-history'); toggleMobileMenu(false)" class="font-editorial text-[26px] leading-tight text-white hover:text-white/75 transition-colors text-left">
-            Riwayat
+            Riwayat Pemeriksaan
+          </button>
+          <button type="button" onclick="navigate('admin-recap'); toggleMobileMenu(false)" class="font-editorial text-[26px] leading-tight text-white hover:text-white/75 transition-colors text-left">
+            Rekap Kehadiran &amp; Arsip Antrean
           </button>
         </div>
 
@@ -256,18 +260,18 @@
     <!-- VIEW 1: PORTAL WARGA — BERANDA -->
     <!-- ================================================================== -->
     <div id="view-public-home" class="page-view bg-canvas">
-      <section class="relative w-full min-h-screen min-h-[100dvh] flex flex-col items-center justify-between overflow-hidden hero-warm-fallback">
+      <section id="home" class="hero-section relative w-full min-h-screen min-h-[100dvh] flex flex-col items-center justify-between overflow-hidden hero-warm-fallback">
         <img
           src="https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=1800&q=80"
           alt="Ibu dan balita bahagia bersama kader di Posyandu Akasia"
           onerror="this.style.display='none'"
-          class="hero-parallax-img absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
+          class="hero-parallax-img absolute inset-0 w-full h-full object-cover object-center"
         />
         <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/60"></div>
         <div class="hero-aurora" aria-hidden="true"></div>
 
         <!-- Centered Editorial Content -->
-        <div class="relative z-10 w-full max-w-4xl mx-auto px-5 sm:px-8 pt-24 sm:pt-28 pb-10 my-auto text-center text-white flex flex-col items-center justify-center">
+        <div class="hero-parallax-content relative z-10 w-full max-w-4xl mx-auto px-5 sm:px-8 pt-24 sm:pt-28 pb-10 my-auto text-center text-white flex flex-col items-center justify-center">
 
           <!-- Frosted Top Center Tag Pill -->
           <div class="glass-pill inline-flex items-center gap-2 px-4 py-1.5 rounded-[3px] bg-white/20 backdrop-blur-md border border-white/25 text-[11px] sm:text-xs font-medium tracking-wide text-white mb-4">
@@ -447,20 +451,19 @@
             </p>
           </div>
 
-          <!-- Alternating Vertical Timeline -->
-          <div class="relative max-w-4xl mx-auto mt-14 sm:mt-20 pb-8">
-            <div class="hidden md:block absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-olive/45" aria-hidden="true"></div>
-            <div class="md:hidden absolute left-3 top-0 bottom-0 w-px bg-olive/45" aria-hidden="true"></div>
+          <!-- Alternating Vertical Timeline with Scroll-Linked Line Draw -->
+          <div id="service-timeline" class="service-timeline relative max-w-4xl mx-auto mt-14 sm:mt-20 pb-8">
+            <div id="service-line-rail" class="service-line-rail" aria-hidden="true">
+              <span id="service-line-fill" class="service-line-fill"></span>
+            </div>
 
             <div class="space-y-14 md:space-y-20">
 
               <!-- Layanan 01 -->
-              <article class="stagger-item relative pt-10 md:pt-8" style="--stagger-delay: 0ms">
-                <div class="absolute left-0 md:left-1/2 top-0 md:-translate-x-1/2 w-6 h-6 rounded-full bg-olive text-white text-[11px] font-medium flex items-center justify-center z-10 tabular-nums">
-                  1
-                </div>
+              <article class="service-step relative pt-10 md:pt-8">
+                <div class="service-step-marker" aria-hidden="true">1</div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
+                <div class="service-step-content grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
                   <div class="pl-10 md:pl-0 md:pr-14 flex md:justify-end">
                     <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
@@ -495,12 +498,10 @@
               </article>
 
               <!-- Layanan 02 -->
-              <article class="stagger-item relative pt-10 md:pt-8" style="--stagger-delay: 90ms">
-                <div class="absolute left-0 md:left-1/2 top-0 md:-translate-x-1/2 w-6 h-6 rounded-full bg-olive text-white text-[11px] font-medium flex items-center justify-center z-10 tabular-nums">
-                  2
-                </div>
+              <article class="service-step relative pt-10 md:pt-8">
+                <div class="service-step-marker" aria-hidden="true">2</div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
+                <div class="service-step-content grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
                   <div class="pl-10 md:pl-0 md:pr-14 md:text-right space-y-2.5 order-2 md:order-1">
                     <p class="text-[10px] font-semibold tracking-[0.14em] uppercase text-muted">LAYANAN 02 · DENGAN BIDAN</p>
                     <h3 class="font-editorial text-2xl sm:text-[30px] font-normal text-ink leading-tight">
@@ -535,12 +536,10 @@
               </article>
 
               <!-- Layanan 03 -->
-              <article class="stagger-item relative pt-10 md:pt-8" style="--stagger-delay: 180ms">
-                <div class="absolute left-0 md:left-1/2 top-0 md:-translate-x-1/2 w-6 h-6 rounded-full bg-olive text-white text-[11px] font-medium flex items-center justify-center z-10 tabular-nums">
-                  3
-                </div>
+              <article class="service-step relative pt-10 md:pt-8">
+                <div class="service-step-marker" aria-hidden="true">3</div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
+                <div class="service-step-content grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
                   <div class="pl-10 md:pl-0 md:pr-14 flex md:justify-end">
                     <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
@@ -575,12 +574,10 @@
               </article>
 
               <!-- Layanan 04 -->
-              <article class="stagger-item relative pt-10 md:pt-8" style="--stagger-delay: 270ms">
-                <div class="absolute left-0 md:left-1/2 top-0 md:-translate-x-1/2 w-6 h-6 rounded-full bg-olive text-white text-[11px] font-medium flex items-center justify-center z-10 tabular-nums">
-                  4
-                </div>
+              <article class="service-step relative pt-10 md:pt-8">
+                <div class="service-step-marker" aria-hidden="true">4</div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
+                <div class="service-step-content grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
                   <div class="pl-10 md:pl-0 md:pr-14 md:text-right space-y-2.5 order-2 md:order-1">
                     <p class="text-[10px] font-semibold tracking-[0.14em] uppercase text-muted">LAYANAN 04 · TERPADU</p>
                     <h3 class="font-editorial text-2xl sm:text-[30px] font-normal text-ink leading-tight">
@@ -903,7 +900,7 @@
             </div>
 
             <!-- Booking Form Card -->
-            <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="bg-creamcard text-ink rounded-[6px] p-6 sm:p-8 lg:p-9 space-y-5 shadow-2xl">
+            <form id="booking-form" onsubmit="handleBookingSubmit(event)" novalidate class="bg-creamcard text-ink rounded-[6px] p-6 sm:p-8 lg:p-9 space-y-5 shadow-2xl">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label for="bkg-mother-name" class="block text-xs font-medium text-ink mb-1.5">Nama Ibu / Wali *</label>
@@ -982,7 +979,7 @@
                 </div>
               </div>
 
-              <p id="booking-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-[4px] px-3.5 py-2.5"></p>
+              <p id="booking-error" role="alert" aria-live="polite" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-[4px] px-3.5 py-2.5"></p>
 
               <div class="pt-1 space-y-2">
                 <button
@@ -1061,6 +1058,11 @@
             </span>
           </div>
 
+          <div id="ticket-cancellation-note" class="hidden bg-[#FBEDED] border border-[#E5989B]/70 rounded-[4px] p-3.5 text-xs text-[#8C3438] leading-relaxed">
+            <p class="font-semibold">Pendaftaran Dibatalkan</p>
+            <p id="ticket-cancellation-note-text" class="mt-0.5"></p>
+          </div>
+
           <div class="ticket-grid grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div class="ticket-field bg-white rounded-[4px] p-3.5 border border-hairline">
               <p class="ticket-field-label text-[11px] text-muted">Nama Anak / Balita</p>
@@ -1092,25 +1094,34 @@
             </ul>
           </div>
 
-          <div class="ticket-actions no-print flex flex-col sm:flex-row gap-3 pt-2">
+          <div class="ticket-actions no-print">
+            <div class="ticket-actions-row">
+              <button
+                type="button"
+                onclick="window.print()"
+                class="ticket-action-btn ticket-action-btn--primary"
+              >
+                <i data-lucide="printer" class="ticket-action-icon" aria-hidden="true"></i>
+                <span>Cetak PDF</span>
+              </button>
+              <a
+                id="ticket-wa-confirm-btn"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="ticket-action-btn ticket-action-btn--outline"
+              >
+                <i data-lucide="message-circle" class="ticket-action-icon" aria-hidden="true"></i>
+                <span>Konfirmasi WA</span>
+              </a>
+            </div>
             <button
               type="button"
-              onclick="window.print()"
-              class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs sm:text-sm font-medium transition-colors min-h-[46px]"
-            >
-              <i data-lucide="printer" class="w-4 h-4"></i>
-              <span>Cetak / Simpan PDF</span>
-            </button>
-            <a
-              id="ticket-wa-confirm-btn"
-              href="#"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-[4px] bg-sage hover:bg-sagehover text-ink text-xs sm:text-sm font-medium transition-colors min-h-[46px]"
-            >
-              <i data-lucide="message-circle" class="w-4 h-4 text-olive"></i>
-              <span>Konfirmasi ke WhatsApp</span>
-            </a>
+              id="ticket-cancel-booking-btn"
+              onclick="openCancelBookingModal(currentTicketId)"
+              class="ticket-cancel-link"
+              hidden
+            >Batalkan pendaftaran</button>
           </div>
         </div>
       </article>
@@ -1277,10 +1288,20 @@
             <button type="button" onclick="navigate('admin-profile'); toggleAdminSidebar(false)" class="font-editorial text-[26px] leading-tight text-white hover:text-white/75 transition-colors text-left">
               Profil Posyandu
             </button>
-            <button type="button" onclick="navigate('admin-history'); toggleAdminSidebar(false)" class="flex items-center gap-2.5 font-editorial text-[26px] leading-tight text-white hover:text-white/75 transition-colors text-left">
-              <span>Riwayat</span>
-              <span id="mobile-badge-history" class="px-2 py-0.5 rounded-[3px] bg-white/20 text-[10px] font-sans font-semibold tabular-nums">0</span>
-            </button>
+            <div class="w-full">
+              <button type="button" id="mobile-riwayat-toggle" onclick="toggleRiwayatMenu()" aria-expanded="true" aria-controls="mobile-riwayat-submenu" class="w-full flex items-center justify-between gap-3 text-left font-editorial text-[26px] leading-tight text-white hover:text-white/75 transition-colors">
+                <span>Riwayat</span>
+                <span id="mobile-riwayat-arrow" aria-hidden="true" class="riwayat-submenu-arrow text-base leading-none text-white/80 transition-transform">▾</span>
+              </button>
+              <div id="mobile-riwayat-submenu" class="riwayat-submenu mt-3 ml-2.5 pl-4 border-l border-white/20 space-y-2.5">
+                <button type="button" data-mobile-admin-route="admin-history" onclick="navigate('admin-history'); toggleAdminSidebar(false)" class="mobile-riwayat-sublink block text-left font-editorial text-[22px] leading-tight text-white/90 hover:text-white transition-colors">
+                  Riwayat Pemeriksaan
+                </button>
+                <button type="button" data-mobile-admin-route="admin-recap" onclick="navigate('admin-recap'); toggleAdminSidebar(false)" class="mobile-riwayat-sublink block text-left font-editorial text-[22px] leading-tight text-white/90 hover:text-white transition-colors">
+                  Rekap Kehadiran &amp; Arsip Antrean
+                </button>
+              </div>
+            </div>
             <button type="button" onclick="navigate('public-home'); toggleAdminSidebar(false)" class="font-editorial text-[26px] leading-tight text-white/85 hover:text-white transition-colors text-left">
               Portal Warga
             </button>
@@ -1372,13 +1393,25 @@
               </span>
             </button>
 
-            <button type="button" data-admin-route="admin-history" onclick="navigate('admin-history'); toggleAdminSidebar(false)" class="admin-side-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-[4px] text-xs font-medium text-muted hover:text-ink hover:bg-creamcard transition-all">
-              <span class="flex items-center gap-3">
-                <i data-lucide="history" class="w-4 h-4"></i>
-                <span class="font-editorial text-xl leading-none">Riwayat</span>
-              </span>
-              <span id="side-badge-history" class="px-2 py-0.5 rounded-[3px] bg-pillbg border border-hairline text-ink text-[10px] font-semibold tabular-nums">0</span>
-            </button>
+            <div class="admin-side-group">
+              <button type="button" id="admin-riwayat-toggle" onclick="toggleRiwayatMenu()" aria-expanded="true" aria-controls="admin-riwayat-submenu" class="admin-side-parent w-full flex items-center justify-between px-3.5 py-2.5 rounded-[4px] text-xs font-medium text-muted hover:text-ink hover:bg-creamcard transition-all">
+                <span class="flex items-center gap-3">
+                  <i data-lucide="history" class="w-4 h-4"></i>
+                  <span class="font-editorial text-xl leading-none">Riwayat</span>
+                </span>
+                <span id="admin-riwayat-arrow" aria-hidden="true" class="riwayat-submenu-arrow text-sm leading-none text-muted transition-transform">▾</span>
+              </button>
+              <div id="admin-riwayat-submenu" class="riwayat-submenu mt-1 space-y-1 pl-3.5 ml-3.5 border-l border-hairline">
+                <button type="button" data-admin-route="admin-history" onclick="navigate('admin-history'); toggleAdminSidebar(false)" class="admin-side-link admin-side-sublink w-full flex items-center gap-2.5 px-3 py-2 rounded-[4px] text-[11px] font-medium text-muted hover:text-ink hover:bg-creamcard transition-all">
+                  <span class="w-1.5 h-1.5 rounded-full bg-current opacity-60 shrink-0"></span>
+                  <span class="leading-snug">Riwayat Pemeriksaan</span>
+                </button>
+                <button type="button" data-admin-route="admin-recap" onclick="navigate('admin-recap'); toggleAdminSidebar(false)" class="admin-side-link admin-side-sublink w-full flex items-center gap-2.5 px-3 py-2 rounded-[4px] text-[11px] font-medium text-muted hover:text-ink hover:bg-creamcard transition-all">
+                  <span class="w-1.5 h-1.5 rounded-full bg-current opacity-60 shrink-0"></span>
+                  <span class="leading-snug">Rekap Kehadiran &amp; Arsip Antrean</span>
+                </button>
+              </div>
+            </div>
 
             <div class="pt-3 mt-3 border-t border-hairline space-y-1">
               <button type="button" onclick="navigate('public-home'); toggleAdminSidebar(false)" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-[4px] text-xs font-medium text-muted hover:text-ink hover:bg-creamcard transition-all">
@@ -1443,7 +1476,7 @@
             <!-- Card 1 -->
             <div class="bg-sage rounded-[6px] p-5 flex flex-col justify-between min-h-[176px] transition-colors hover:bg-sagehover/90">
               <div class="flex items-center justify-between">
-                <span class="text-[10px] font-semibold tracking-[0.12em] uppercase text-[#3D4632]">KEHADIRAN HARI INI</span>
+                <span id="dash-attendance-label" class="text-[10px] font-semibold tracking-[0.12em] uppercase text-[#3D4632]">KEHADIRAN HARI INI</span>
                 <span class="w-8 h-8 rounded-[4px] bg-white/70 text-olive flex items-center justify-center">
                   <i data-lucide="check-circle-2" class="w-4 h-4"></i>
                 </span>
@@ -1472,7 +1505,7 @@
                 <div class="flex items-baseline gap-2.5">
                   <p id="dash-stat-total" class="font-editorial text-4xl sm:text-5xl font-normal tabular-nums text-ink leading-none">0</p>
                   <span class="px-2 py-0.5 rounded-[3px] bg-pillbg border border-hairline text-olive text-[11px] font-medium tabular-nums">
-                    <span id="dash-stat-menunggu">0</span> tunggu
+                    <span id="dash-stat-menunggu">0</span> <span id="dash-stat-menunggu-label">tunggu</span>
                   </span>
                 </div>
                 <p class="text-xs text-muted mt-1.5">Total Daftar Antrean</p>
@@ -1585,7 +1618,7 @@
                 </div>
                 <div class="absolute right-[12%] sm:right-[15%] top-7 w-28 h-28 rounded-full bg-olive flex flex-col items-center justify-center text-white shadow-subtle">
                   <span id="bubble-menunggu-val" class="font-editorial text-2xl sm:text-3xl font-normal tabular-nums leading-none">0</span>
-                  <span class="text-[11px] font-medium text-white/85 mt-1">Menunggu</span>
+                  <span id="bubble-menunggu-label" class="text-[11px] font-medium text-white/85 mt-1 text-center px-1 leading-tight">Menunggu</span>
                 </div>
                 <div class="absolute left-[42%] bottom-1 w-20 h-20 rounded-full bg-white border border-hairline flex flex-col items-center justify-center text-ink">
                   <span id="bubble-batal-val" class="font-editorial text-xl font-normal tabular-nums leading-none">0</span>
@@ -1605,7 +1638,7 @@
                 </div>
                 <div class="space-y-1.5">
                   <div class="flex justify-between text-xs">
-                    <span class="text-muted font-medium">Menunggu Kedatangan</span>
+                    <span id="prog-menunggu-label" class="text-muted font-medium">Menunggu Kedatangan</span>
                     <span id="prog-menunggu-pct" class="font-semibold tabular-nums text-ink">0%</span>
                   </div>
                   <div class="w-full h-1.5 rounded-full bg-white border border-hairline/60 overflow-hidden">
@@ -1879,82 +1912,163 @@
           </form>
         </div>
 
-        <!-- VIEW 10: ADMIN HISTORY / RIWAYAT -->
+        <!-- VIEW 10A: ADMIN HISTORY / RIWAYAT PEMERIKSAAN -->
         <div id="view-admin-history" class="page-view hidden space-y-5">
-          <div class="bg-creamcard border border-hairline rounded-[6px] p-4 sm:p-5 space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div class="relative">
-                <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input
-                  id="history-search-input"
-                  type="text"
-                  oninput="onHistoryFilterInput()"
-                  placeholder="Cari nama anak atau orang tua..."
-                  class="w-full pl-10 pr-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
-                />
+            <div class="bg-creamcard border border-hairline rounded-[6px] p-4 sm:p-5 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="relative">
+                  <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                  <input
+                    id="history-search-input"
+                    type="text"
+                    oninput="onHistoryFilterInput()"
+                    placeholder="Cari nama anak atau orang tua..."
+                    class="w-full pl-10 pr-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+                  />
+                </div>
+                <select
+                  id="history-period-filter"
+                  onchange="setHistoryPeriod(this.value)"
+                  aria-label="Filter Periode Posyandu"
+                  class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+                >
+                  <option value="all">Semua Periode</option>
+                </select>
+                <select
+                  id="history-service-filter"
+                  onchange="renderAdminHistory()"
+                  class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+                >
+                  <option value="all">Semua Jenis Layanan</option>
+                  <option value="Penimbangan &amp; Gizi">Penimbangan &amp; Gizi</option>
+                  <option value="Imunisasi">Imunisasi</option>
+                  <option value="Vitamin A &amp; Obat">Vitamin A &amp; Obat</option>
+                  <option value="KB / Kesehatan Ibu">KB / Kesehatan Ibu</option>
+                </select>
+                <select
+                  id="history-wa-filter"
+                  onchange="renderAdminHistory()"
+                  class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+                >
+                  <option value="all">Semua Status WA</option>
+                  <option value="sent">Terkirim WA</option>
+                  <option value="pending">Belum Dikirim</option>
+                </select>
               </div>
-              <select
-                id="history-period-filter"
-                onchange="setHistoryPeriod(this.value)"
-                aria-label="Filter Periode Posyandu"
-                class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
-              >
-                <option value="all">Semua Periode</option>
-              </select>
-              <select
-                id="history-service-filter"
-                onchange="renderAdminHistory()"
-                class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
-              >
-                <option value="all">Semua Jenis Layanan</option>
-                <option value="Penimbangan &amp; Gizi">Penimbangan &amp; Gizi</option>
-                <option value="Imunisasi">Imunisasi</option>
-                <option value="Vitamin A &amp; Obat">Vitamin A &amp; Obat</option>
-                <option value="KB / Kesehatan Ibu">KB / Kesehatan Ibu</option>
-              </select>
-              <select
-                id="history-wa-filter"
-                onchange="renderAdminHistory()"
-                class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
-              >
-                <option value="all">Semua Status WA</option>
-                <option value="sent">Terkirim WA</option>
-                <option value="pending">Belum Dikirim</option>
-              </select>
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="bg-sage border border-[#BFC8AE] rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
-              <div>
-                <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-[#3D4632]">TOTAL CATATAN</p>
-                <p id="history-stat-total" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="bg-sage border border-[#BFC8AE] rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-[#3D4632]">TOTAL CATATAN</p>
+                  <p id="history-stat-total" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+                </div>
+                <span class="w-9 h-9 rounded-[4px] bg-white/70 text-olive flex items-center justify-center">
+                  <i data-lucide="history" class="w-4 h-4"></i>
+                </span>
               </div>
-              <span class="w-9 h-9 rounded-[4px] bg-white/70 text-olive flex items-center justify-center">
-                <i data-lucide="history" class="w-4 h-4"></i>
-              </span>
-            </div>
-            <div class="bg-creamcard border border-hairline rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
-              <div>
-                <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">TERKIRIM WA</p>
-                <p id="history-stat-sent" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+              <div class="bg-creamcard border border-hairline rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">TERKIRIM WA</p>
+                  <p id="history-stat-sent" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+                </div>
+                <span class="w-9 h-9 rounded-[4px] bg-white border border-hairline text-olive flex items-center justify-center">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                </span>
               </div>
-              <span class="w-9 h-9 rounded-[4px] bg-white border border-hairline text-olive flex items-center justify-center">
-                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-              </span>
-            </div>
-            <div class="bg-creamcard border border-hairline rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
-              <div>
-                <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">BELUM DIKIRIM</p>
-                <p id="history-stat-pending" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+              <div class="bg-creamcard border border-hairline rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">BELUM DIKIRIM</p>
+                  <p id="history-stat-pending" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+                </div>
+                <span class="w-9 h-9 rounded-[4px] bg-white border border-hairline text-[#8A5A2B] flex items-center justify-center">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </span>
               </div>
-              <span class="w-9 h-9 rounded-[4px] bg-white border border-hairline text-[#8A5A2B] flex items-center justify-center">
-                <i data-lucide="clock" class="w-4 h-4"></i>
-              </span>
             </div>
-          </div>
 
-          <div id="history-content" class="space-y-4"></div>
+            <div id="history-content" class="space-y-4"></div>
+        </div>
+
+        <!-- VIEW 10B: ADMIN RECAP / REKAP KEHADIRAN & ARSIP ANTREAN -->
+        <div id="view-admin-recap" class="page-view hidden space-y-5">
+            <div class="bg-creamcard border border-hairline rounded-[6px] p-4 sm:p-5 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <select
+                  id="recap-period-filter"
+                  onchange="setRecapPeriod(this.value)"
+                  aria-label="Filter Periode Rekap Kehadiran"
+                  class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+                >
+                  <option value="all">Semua Periode</option>
+                </select>
+                <select
+                  id="recap-schedule-filter"
+                  onchange="setRecapSchedule(this.value)"
+                  aria-label="Filter Tanggal Jadwal termasuk arsip"
+                  class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+                >
+                  <option value="all">Semua Tanggal Jadwal (Termasuk Arsip)</option>
+                </select>
+                <select
+                  id="recap-status-filter"
+                  onchange="setRecapStatus(this.value)"
+                  aria-label="Filter Status Kehadiran"
+                  class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs sm:text-sm text-ink focus:border-olive"
+                >
+                  <option value="all">Semua Status Kehadiran</option>
+                  <option value="Hadir">Hadir</option>
+                  <option value="Tidak Hadir">Tidak Hadir (No-Show)</option>
+                  <option value="Batal">Batal</option>
+                </select>
+              </div>
+              <p class="text-[11px] text-muted leading-relaxed">
+                Pendaftar yang masih berstatus <span class="font-semibold text-ink">Terdaftar</span> pada jadwal yang sudah diarsipkan otomatis ditampilkan sebagai
+                <span class="font-semibold text-ink">Tidak Hadir (No-Show)</span> tanpa menghapus data pendaftaran dari database.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
+              <div class="bg-sage border border-[#BFC8AE] rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-[#3D4632]">TOTAL PENDAFTAR</p>
+                  <p id="recap-stat-total" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+                  <p id="recap-stat-total-note" class="text-[10px] text-[#434A39] mt-1">Belum ada pendaftar</p>
+                </div>
+                <span class="w-9 h-9 rounded-[4px] bg-white/70 text-olive flex items-center justify-center shrink-0">
+                  <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="bg-creamcard border border-hairline rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">HADIR</p>
+                  <p id="recap-stat-hadir" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+                </div>
+                <span class="w-9 h-9 rounded-[4px] bg-white border border-hairline text-olive flex items-center justify-center shrink-0">
+                  <i data-lucide="user-check" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="bg-creamcard border border-hairline rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">TIDAK HADIR (NO-SHOW)</p>
+                  <p id="recap-stat-noshow" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+                </div>
+                <span class="w-9 h-9 rounded-[4px] bg-[#F7E7D8] border border-[#E7C9AE] text-[#7A4A1D] flex items-center justify-center shrink-0">
+                  <i data-lucide="user-x" class="w-4 h-4"></i>
+                </span>
+              </div>
+              <div class="bg-creamcard border border-hairline rounded-[6px] px-5 py-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-[0.12em] uppercase text-muted">DIBATALKAN</p>
+                  <p id="recap-stat-batal" class="font-editorial text-4xl font-normal tabular-nums text-ink leading-none mt-1">0</p>
+                </div>
+                <span class="w-9 h-9 rounded-[4px] bg-white border border-hairline text-[#8A5A2B] flex items-center justify-center shrink-0">
+                  <i data-lucide="x-circle" class="w-4 h-4"></i>
+                </span>
+              </div>
+            </div>
+
+            <div id="recap-content" class="space-y-4"></div>
         </div>
 
       </div>
@@ -2155,6 +2269,94 @@
         <div class="flex justify-end gap-2 pt-3 border-t border-hairline">
           <button type="button" onclick="closeScheduleModal()" class="px-5 py-2.5 rounded-[4px] bg-white border border-hairline text-xs font-medium text-ink">Batal</button>
           <button type="submit" class="px-6 py-2.5 rounded-[4px] bg-olive hover:bg-olivehover text-xs font-medium text-white">Simpan Jadwal &amp; Sesi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: VERIFIKASI NOMOR WHATSAPP TIKET ==================== -->
+  <div id="modal-verify-ticket" role="dialog" aria-modal="true" aria-labelledby="verify-ticket-title" aria-describedby="verify-ticket-desc" class="no-print hidden fixed inset-0 z-50 items-center justify-center p-4 bg-darkblock/50 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-creamcard border border-hairline rounded-[6px] shadow-softcard overflow-hidden">
+      <div class="flex items-start justify-between gap-3 px-6 pt-6 pb-4 border-b border-hairline">
+        <div class="space-y-1">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-[3px] bg-sage border border-[#BFC8AE] text-[10px] font-semibold tracking-[0.12em] uppercase text-[#3D4632]">Privasi Peserta</span>
+          <h2 id="verify-ticket-title" class="font-editorial text-3xl font-normal text-ink leading-tight">Verifikasi Nomor WhatsApp</h2>
+        </div>
+        <button type="button" onclick="closeTicketVerifyModal()" aria-label="Tutup modal verifikasi" class="w-8 h-8 rounded-[4px] bg-white border border-hairline text-muted hover:text-ink flex items-center justify-center shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="verify-ticket-form" onsubmit="handleVerifyTicketSubmit(event)" novalidate class="px-6 py-5 space-y-5">
+        <p id="verify-ticket-desc" class="text-xs sm:text-sm text-muted leading-relaxed">
+          Demi menjaga privasi data peserta, silakan masukkan 4 digit terakhir nomor WhatsApp yang didaftarkan untuk tiket A-01.
+        </p>
+        <div id="verify-ticket-error" role="alert" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-[4px] p-3 text-xs leading-relaxed"></div>
+        <div>
+          <label for="verify-wa-digit-0" class="block text-xs font-medium text-ink mb-2">4 Digit Terakhir Nomor WhatsApp</label>
+          <div id="verify-wa-digits" class="verify-wa-digits flex items-center justify-center gap-2.5 sm:gap-3">
+            <input id="verify-wa-digit-0" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" aria-label="Digit ke-1 nomor WhatsApp" class="verify-wa-digit" />
+            <input id="verify-wa-digit-1" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit ke-2 nomor WhatsApp" class="verify-wa-digit" />
+            <input id="verify-wa-digit-2" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit ke-3 nomor WhatsApp" class="verify-wa-digit" />
+            <input id="verify-wa-digit-3" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="Digit ke-4 nomor WhatsApp" class="verify-wa-digit" />
+          </div>
+          <p class="text-[11px] text-muted mt-2.5 text-center">Ketik 4 angka terakhir nomor WhatsApp pendaftar. Anda juga dapat menempel (paste) 4 angka sekaligus.</p>
+        </div>
+        <button type="submit" id="btn-verify-ticket-submit" disabled class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs sm:text-sm font-semibold transition-colors min-h-[46px] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-olive">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>Konfirmasi</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PEMBATALAN PENDAFTARAN MANDIRI ==================== -->
+  <div id="modal-cancel-booking" role="dialog" aria-modal="true" aria-labelledby="cancel-booking-title" class="no-print hidden fixed inset-0 z-50 items-center justify-center p-4 bg-darkblock/50 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-creamcard border border-hairline rounded-[6px] shadow-softcard overflow-hidden max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 px-6 pt-6 pb-4 border-b border-hairline">
+        <div class="space-y-1">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-[3px] bg-[#FBEDED] border border-[#E5989B]/70 text-[10px] font-semibold tracking-[0.12em] uppercase text-[#8C3438]">Pembatalan Mandiri</span>
+          <h2 id="cancel-booking-title" class="font-editorial text-3xl font-normal text-ink leading-tight">Batalkan Pendaftaran?</h2>
+          <p id="cancel-booking-summary" class="text-xs text-muted leading-relaxed"></p>
+        </div>
+        <button type="button" onclick="closeCancelBookingModal()" aria-label="Tutup dialog pembatalan" class="w-8 h-8 rounded-[4px] bg-white border border-hairline text-muted hover:text-ink flex items-center justify-center shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="cancel-booking-form" onsubmit="handleCancelBookingSubmit(event)" novalidate class="px-6 py-5 space-y-4">
+        <div id="cancel-booking-errors" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-[4px] p-3 text-xs leading-relaxed"></div>
+        <div>
+          <label for="cancel-last4-wa" class="block text-xs font-medium text-ink mb-1.5">4 Digit Terakhir Nomor WhatsApp Pendaftar</label>
+          <input
+            id="cancel-last4-wa"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            maxlength="4"
+            placeholder="Contoh: 7890"
+            class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm tracking-[0.3em] tabular-nums text-ink focus:border-olive"
+          />
+          <p class="text-[11px] text-muted mt-1.5">Masukkan 4 angka terakhir dari nomor WhatsApp yang digunakan saat mendaftar sebagai verifikasi.</p>
+        </div>
+        <div>
+          <label for="cancel-reason-select" class="block text-xs font-medium text-ink mb-1.5">Alasan Pembatalan <span class="text-muted font-normal">(opsional)</span></label>
+          <select id="cancel-reason-select" onchange="syncCancelReasonOther()" class="w-full px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive">
+            <option value="">Pilih alasan (opsional)</option>
+            <option value="Anak sakit">Anak sakit</option>
+            <option value="Ada keperluan mendadak">Ada keperluan mendadak</option>
+            <option value="Kendala transportasi / cuaca">Kendala transportasi / cuaca</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+          <input id="cancel-reason-other" type="text" maxlength="160" placeholder="Tuliskan alasan singkat..." class="hidden w-full mt-2 px-3.5 py-2.5 rounded-[4px] bg-white border border-hairline text-sm text-ink focus:border-olive" />
+        </div>
+        <p class="text-[11px] text-muted leading-relaxed bg-white/70 border border-hairline rounded-[4px] p-3">
+          Setelah dibatalkan, status tiket menjadi <span class="font-semibold text-ink">Batal</span> dan kuota sesi otomatis bertambah untuk pendaftar lain. Tindakan ini tidak dapat diurungkan dari halaman ini.
+        </p>
+        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-1">
+          <button type="button" onclick="closeCancelBookingModal()" class="px-5 py-2.5 rounded-[4px] bg-white border border-hairline hover:border-olive text-xs font-medium text-ink transition-colors">Kembali</button>
+          <button type="submit" id="btn-cancel-booking-submit" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[4px] bg-[#FBEDED] border border-[#E5989B] hover:bg-[#F7DEDE] text-[#8C3438] text-xs font-semibold transition-colors">
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+            <span>Ya, Batalkan Pendaftaran</span>
+          </button>
         </div>
       </form>
     </div>

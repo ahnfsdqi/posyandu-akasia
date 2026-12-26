@@ -237,6 +237,7 @@ a:focus-visible {
 #section-lokasi {
   position: relative;
   overflow: hidden;
+  scroll-margin-top: 88px;
 }
 
 #section-jadwal > div,
@@ -418,6 +419,158 @@ a:focus-visible {
   50%, 100% { opacity: 0; }
 }
 
+/* ==================== SCROLL-LINKED MOTION: HERO & LAYANAN ==================== */
+#home .hero-parallax-img {
+  transform: translate3d(0, 0, 0) scale(1.08);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+#home .hero-parallax-content {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  will-change: transform, opacity;
+}
+
+.service-timeline {
+  --service-line-track: #D5DDC4;
+  --service-line-active: #4A5D4E;
+}
+
+.service-line-rail {
+  position: absolute;
+  left: 11px;
+  top: 12px;
+  width: 2px;
+  height: calc(100% - 60px);
+  border-radius: 999px;
+  background: var(--service-line-track);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.service-line-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--service-line-active);
+  transform-origin: 50% 0;
+  transform: translate3d(0, 0, 0) scaleY(0);
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .service-line-rail {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+.service-step-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #D5DDC4;
+  border: 1px solid rgba(74, 85, 61, 0.18);
+  color: #4A5D4E;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  z-index: 10;
+  transform: translate3d(0, 0, 0) scale(1);
+  box-shadow: none;
+  transition:
+    background-color 0.35s var(--ease-editorial),
+    border-color 0.35s var(--ease-editorial),
+    color 0.35s var(--ease-editorial),
+    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.4s var(--ease-editorial);
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .service-step-marker {
+    left: 50%;
+    margin-left: -12px;
+  }
+}
+
+.service-step-marker.is-active {
+  background: #4A5D4E;
+  border-color: #4A5D4E;
+  color: #FFFFFF;
+  transform: translate3d(0, 0, 0) scale(1.1);
+  box-shadow:
+    0 0 0 4px rgba(74, 93, 78, 0.12),
+    0 4px 10px rgba(74, 93, 78, 0.18);
+}
+
+.service-step-content {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+.service-timeline.is-line-draw-ready .service-step-content {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition:
+    opacity 0.65s var(--ease-editorial),
+    transform 0.65s var(--ease-editorial);
+  will-change: opacity, transform;
+}
+
+.service-timeline.is-line-draw-ready .service-step.is-active .service-step-content {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (max-width: 480px) {
+  #home .hero-parallax-img,
+  #home .hero-parallax-content {
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #home .hero-parallax-img {
+    transform: translate3d(0, 0, 0) scale(1.08) !important;
+    will-change: auto;
+  }
+
+  #home .hero-parallax-content {
+    transform: none !important;
+    opacity: 1 !important;
+    will-change: auto;
+  }
+
+  .service-line-fill {
+    transform: none !important;
+    will-change: auto;
+  }
+
+  .service-step-marker {
+    transition: none;
+    will-change: auto;
+  }
+
+  .service-timeline.is-line-draw-ready .service-step-content,
+  .service-timeline.is-line-draw-ready .service-step.is-active .service-step-content {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}
+
 /* ==================== SKELETON LOADING ==================== */
 .skeleton {
   position: relative;
@@ -582,6 +735,129 @@ strong.skeleton,
   background-color: #FFFFFF;
   object-fit: contain;
   flex-shrink: 0;
+}
+
+/* ==================== AKSI KARTU TIKET (MINIMALIS) ==================== */
+.ticket-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding-top: 8px;
+}
+
+.ticket-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.ticket-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    background-color 0.2s var(--ease-editorial),
+    border-color 0.2s var(--ease-editorial),
+    color 0.2s var(--ease-editorial);
+}
+
+.ticket-action-btn svg,
+.ticket-action-btn .lucide {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.ticket-action-btn--primary {
+  background: var(--olive);
+  border: 1px solid var(--olive);
+  color: #FFFFFF;
+}
+
+.ticket-action-btn--primary:hover {
+  background: #3A442F;
+  border-color: #3A442F;
+  color: #FFFFFF;
+}
+
+.ticket-action-btn--outline {
+  background: #FFFFFF;
+  border: 1px solid #C9D2B9;
+  color: var(--olive);
+}
+
+.ticket-action-btn--outline:hover {
+  background: #FAFBF6;
+  border-color: var(--olive);
+  color: var(--olive);
+}
+
+.ticket-action-btn:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 2px;
+}
+
+.ticket-cancel-link {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  margin: 14px auto 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+  color: #DC2626;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ticket-cancel-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ticket-cancel-link:focus-visible {
+  outline: 2px solid rgba(220, 38, 38, 0.45);
+  outline-offset: 2px;
+}
+
+.ticket-cancel-link[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 360px) {
+  #printable-ticket-card .ticket-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .ticket-action-btn {
+    padding: 0 2px;
+  }
 }
 
 @media print {
@@ -952,9 +1228,140 @@ strong.skeleton,
   }
 }
 
+/* ==================== SIDEBAR: SUB-MENU LIPAT RIWAYAT ==================== */
+.riwayat-submenu-arrow {
+  display: inline-block;
+  transform-origin: 50% 50%;
+  transition: transform 0.25s var(--ease-editorial), opacity 0.2s var(--ease-editorial);
+}
+
+#admin-riwayat-toggle[aria-expanded="false"] .riwayat-submenu-arrow,
+#mobile-riwayat-toggle[aria-expanded="false"] .riwayat-submenu-arrow {
+  transform: rotate(-90deg);
+}
+
+.riwayat-submenu {
+  animation: riwayatSubmenuIn 0.22s var(--ease-editorial);
+}
+
+@keyframes riwayatSubmenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riwayat-submenu,
+  .riwayat-submenu-arrow {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ==================== MODAL VERIFIKASI 4 DIGIT NOMOR WHATSAPP ==================== */
+.verify-wa-digits {
+  direction: ltr;
+}
+
+.verify-wa-digit {
+  width: 3.5rem;
+  height: 3.75rem;
+  padding: 0;
+  border: 1px solid #D9D4C8;
+  border-radius: 6px;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-size: 2rem;
+  line-height: 1;
+  text-align: center;
+  caret-color: var(--olive);
+  transition:
+    border-color 0.2s var(--ease-editorial),
+    box-shadow 0.2s var(--ease-editorial),
+    background-color 0.2s var(--ease-editorial);
+}
+
+.verify-wa-digit:hover {
+  border-color: #C2CBB2;
+}
+
+.verify-wa-digit:focus {
+  outline: none;
+  border-color: var(--olive);
+  background: #FAFBF6;
+  box-shadow: 0 0 0 3px rgba(74, 85, 61, 0.14);
+}
+
+.verify-wa-digit.is-filled {
+  border-color: #AEB99B;
+  background: #F3F5EC;
+}
+
+.verify-wa-digit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#modal-verify-ticket.is-shaking .verify-wa-digits {
+  animation: verifyWaShake 0.32s ease-in-out;
+}
+
+@keyframes verifyWaShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+@media (max-width: 420px) {
+  .verify-wa-digit {
+    width: 3.1rem;
+    height: 3.4rem;
+    font-size: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verify-wa-digit {
+    transition: none;
+  }
+  #modal-verify-ticket.is-shaking .verify-wa-digits {
+    animation: none;
+  }
+}
+
+/* ==================== PEMBATALAN PENDAFTARAN MANDIRI ==================== */
+#modal-cancel-booking select,
+#cancel-reason-other {
+  border-color: #E4E0D8;
+}
+
+#modal-cancel-booking select:focus,
+#cancel-reason-other:focus {
+  border-color: #4A553D;
+  outline: none;
+}
+
 /* ==================== SELECT FILTER: PANAH KUSTOM RATA TENGAH ==================== */
 #view-admin-queues select,
 #view-admin-history select,
+#view-admin-recap select,
+#modal-cancel-booking select,
 #dash-period-filter {
   appearance: none;
   -webkit-appearance: none;
@@ -972,6 +1379,8 @@ strong.skeleton,
 
 #view-admin-queues select::-ms-expand,
 #view-admin-history select::-ms-expand,
+#view-admin-recap select::-ms-expand,
+#modal-cancel-booking select::-ms-expand,
 #dash-period-filter::-ms-expand {
   display: none;
 }

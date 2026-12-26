@@ -71,6 +71,10 @@ let preselectedServiceType = null;
 let scheduleTabMode = 'active'; // 'active' | 'trash'
 let dashboardPeriodFilter = 'all';
 let dashboardSelectedSession = null;
+let riwayatMenuOpen = true;
+let cancelBookingTargetId = null;
+let verifyTicketTargetId = null;
+let verifyTicketBusy = false;
 
 // ==================== RIWAYAT PEMERIKSAAN STATE ====================
 let historyRecords = [];
@@ -82,6 +86,15 @@ let historySearchDebounce = null;
 let historyOpenInitialized = false;
 const historyOpenPeriods = new Set();
 let currentChildTrackKey = null;
+
+// ==================== REKAP KEHADIRAN & ARSIP ANTREAN STATE ====================
+let recapRecords = [];
+let recapLoaded = false;
+let recapLoadPromise = null;
+let recapRequestSeq = 0;
+let recapPeriodFilter = 'all';
+let recapScheduleFilter = 'all';
+let recapStatusFilter = 'all';
 
 // ==================== MOTION & PREFERENCE STATE ====================
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -195,15 +208,109 @@ function updateScrollProgress() {
   bar.style.transform = `scaleX(${progress.toFixed(4)})`;
 }
 
+const HERO_PARALLAX_MIN_WIDTH = 481;
+const HERO_CONTENT_PARALLAX_FACTOR = 0.18;
+const HERO_CONTENT_FADE_START = 0.45;
+const SERVICE_LINE_TRIGGER_RATIO = 0.68;
+let heroParallaxMode = '';
+
 function updateHeroParallax() {
-  const img = document.querySelector('#view-public-home .hero-parallax-img');
-  if (!img) return;
-  if (prefersReducedMotion || currentRoute !== 'public-home') {
-    img.style.transform = 'translate3d(0, 0, 0) scale(1.01)';
+  const hero = document.getElementById('home');
+  const img = hero?.querySelector('.hero-parallax-img');
+  const content = hero?.querySelector('.hero-parallax-content');
+  if (!hero || !img || !content) return;
+
+  // Parallax dinonaktifkan untuk reduced motion, di luar Beranda,
+  // dan pada layar mobile sangat kecil agar tetap ringan dan bebas patah-patah.
+  const active =
+    !prefersReducedMotion &&
+    currentRoute === 'public-home' &&
+    window.innerWidth >= HERO_PARALLAX_MIN_WIDTH;
+
+  if (!active) {
+    if (heroParallaxMode === 'static') return;
+    img.style.transform = 'translate3d(0, 0, 0) scale(1.08)';
+    content.style.transform = 'translate3d(0, 0, 0)';
+    content.style.opacity = '1';
+    heroParallaxMode = 'static';
     return;
   }
-  const offset = Math.min(140, Math.max(0, window.scrollY * 0.16));
-  img.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0) scale(1.06)`;
+
+  heroParallaxMode = 'active';
+  const scrollY = Math.max(0, window.scrollY || window.pageYOffset || 0);
+  const heroHeight = Math.max(1, hero.offsetHeight || window.innerHeight || 1);
+
+  // Layer gambar bergerak lebih lambat dari scroll normal; scale 1.08 menjaga tepi gambar.
+  const imageOffset = scrollY * 0.35;
+  img.style.transform = `translate3d(0, ${imageOffset.toFixed(2)}px, 0) scale(1.08)`;
+
+  // Konten teks bergerak lebih pelan dan memudar halus mendekati batas bawah Hero.
+  const contentOffset = scrollY * HERO_CONTENT_PARALLAX_FACTOR;
+  const progress = Math.min(1, Math.max(0, scrollY / heroHeight));
+  const fadeRaw = Math.min(
+    1,
+    Math.max(0, (progress - HERO_CONTENT_FADE_START) / (1 - HERO_CONTENT_FADE_START))
+  );
+  const fade = fadeRaw * fadeRaw * (3 - 2 * fadeRaw);
+  const opacity = 1 - fade * 0.92;
+
+  content.style.transform = `translate3d(0, ${contentOffset.toFixed(2)}px, 0)`;
+  content.style.opacity = opacity.toFixed(3);
+}
+
+function updateServiceLineDraw() {
+  if (currentRoute !== 'public-home') return;
+  const timeline = document.getElementById('service-timeline');
+  const rail = document.getElementById('service-line-rail');
+  const fill = document.getElementById('service-line-fill');
+  if (!timeline || !rail || !fill) return;
+
+  const steps = Array.from(timeline.querySelectorAll('.service-step'));
+  const markers = steps.map((step) => step.querySelector('.service-step-marker'));
+  if (!steps.length || markers.some((marker) => !marker)) return;
+
+  timeline.classList.add('is-line-draw-ready');
+
+  const timelineRect = timeline.getBoundingClientRect();
+  const markerRects = markers.map((marker) => marker.getBoundingClientRect());
+  const firstCenter = markerRects[0].top + markerRects[0].height / 2;
+  const lastCenter =
+    markerRects[markerRects.length - 1].top + markerRects[markerRects.length - 1].height / 2;
+  const startY = firstCenter - timelineRect.top;
+  const railLength = Math.max(0, lastCenter - firstCenter);
+  const markerOffsets = markerRects.map((rect) =>
+    Math.max(0, Math.min(railLength, rect.top + rect.height / 2 - firstCenter))
+  );
+
+  // Hanya tulis geometri rel saat berubah agar tidak memicu layout berulang tiap frame.
+  const currentTop = parseFloat(rail.style.top);
+  const currentHeight = parseFloat(rail.style.height);
+  if (!Number.isFinite(currentTop) || Math.abs(currentTop - startY) > 0.5) {
+    rail.style.top = `${startY.toFixed(2)}px`;
+  }
+  if (!Number.isFinite(currentHeight) || Math.abs(currentHeight - railLength) > 0.5) {
+    rail.style.height = `${railLength.toFixed(2)}px`;
+  }
+
+  // Garis tergambar mengikuti posisi scroll; reduced motion langsung menampilkan garis penuh.
+  let drawn = railLength;
+  if (!prefersReducedMotion) {
+    const triggerY =
+      (window.innerHeight || document.documentElement.clientHeight || 0) *
+      SERVICE_LINE_TRIGGER_RATIO;
+    drawn = Math.min(railLength, Math.max(0, triggerY - firstCenter));
+  }
+
+  const progress = railLength > 0 ? drawn / railLength : 1;
+  fill.style.transform = `translate3d(0, 0, 0) scaleY(${progress.toFixed(4)})`;
+
+  // Titik pertama ikut aktif begitu garis mulai tergambar (bukan sebelum section terlihat).
+  const lineStarted = drawn > 0.5;
+  steps.forEach((step, index) => {
+    const active = lineStarted && drawn >= markerOffsets[index] - 1;
+    step.classList.toggle('is-active', active);
+    markers[index].classList.toggle('is-active', active);
+  });
 }
 
 function requestScrollEffectsUpdate() {
@@ -214,6 +321,7 @@ function requestScrollEffectsUpdate() {
     updatePublicHeaderContrast();
     updateScrollProgress();
     updateHeroParallax();
+    updateServiceLineDraw();
   });
 }
 
@@ -433,9 +541,11 @@ function initGlobalMotionInteractions() {
       }
       resetPointerEffects();
       updateHeroParallax();
+      updateServiceLineDraw();
     } else {
       initScrollReveal();
       initStaggerReveal();
+      requestScrollEffectsUpdate();
     }
   };
   reducedMotionQuery.addEventListener?.('change', handleReducedMotionChange);
@@ -501,6 +611,8 @@ async function refreshAppData(showSpinner = false) {
       bookings: res.bookings || [],
       deletedBookings: res.deletedBookings || []
     };
+    // Data antrean/jadwal berubah: rekap kehadiran perlu diambil ulang saat dibuka kembali.
+    invalidateRecapState();
   } catch (err) {
     showGlobalError(err.message || 'Gagal memuat data dari server.');
     throw err;
@@ -586,19 +698,31 @@ function formatShortDateIndo(isoDate) {
   return `${Number(parts[2])} ${months[Number(parts[1]) - 1]} ${parts[0]}`;
 }
 
-function calculateRoundedAge(birthDateStr) {
-  if (!birthDateStr) return '-';
-  const parts = String(birthDateStr).split('-');
-  if (parts.length !== 3) return '-';
-  const birth = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-  const now = new Date();
-  let totalMonths = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth());
-  if (now.getDate() < birth.getDate()) totalMonths -= 1;
-  totalMonths = Math.max(0, Math.round(totalMonths));
-  if (totalMonths < 24) return `${totalMonths} Bulan`;
-  const years = Math.floor(totalMonths / 12);
-  const remMonths = totalMonths % 12;
-  return remMonths > 0 ? `${years} Thn ${remMonths} Bln` : `${years} Tahun`;
+function parseDateOnlyValue(dateStr) {
+  if (!dateStr) return null;
+  const match = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+  const date = new Date(dateStr);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// Satu-satunya sumber perhitungan usia (bulan): selalu relatif terhadap tanggal acuan
+// (tanggal jadwal posyandu), bukan tanggal hari ini.
+function calculateMonthsBetween(birthDateStr, refDateStr) {
+  const birth = parseDateOnlyValue(birthDateStr);
+  const ref = refDateStr ? parseDateOnlyValue(refDateStr) : parseDateOnlyValue(getTodayIsoDate());
+  if (!birth || !ref) return 0;
+  let months = (ref.getFullYear() - birth.getFullYear()) * 12 + (ref.getMonth() - birth.getMonth());
+  if (ref.getDate() < birth.getDate()) months -= 1;
+  return Math.max(0, months);
+}
+
+function calculateRoundedAge(birthDateStr, refDateStr) {
+  if (!birthDateStr || !parseDateOnlyValue(birthDateStr)) return '-';
+  return formatAgeMonths(calculateMonthsBetween(birthDateStr, refDateStr));
 }
 
 function getActiveSchedule() {
@@ -717,7 +841,6 @@ function syncAdminChrome(route) {
   const sideSchedules = document.getElementById('side-badge-schedules');
   if (sideWaiting) sideWaiting.textContent = waitingCount;
   if (sideSchedules) sideSchedules.textContent = appData.schedules.length;
-  updateHistoryBadge();
 
   if (isStaffUser() && !historyLoaded) {
     ensureHistoryLoaded().catch(() => {});
@@ -748,6 +871,11 @@ function syncAdminChrome(route) {
       title: 'Riwayat Pemeriksaan',
       subtitle: 'Rekapitulasi bulanan & rekam jejak tumbuh kembang balita',
       badge: `${historyRecords.length} Catatan`
+    },
+    'admin-recap': {
+      title: 'Rekap Kehadiran & Arsip Antrean',
+      subtitle: 'Pantau kehadiran, no-show, dan pembatalan di seluruh jadwal termasuk arsip',
+      badge: recapLoaded ? `${recapRecords.length} Pendaftar` : 'Memuat...'
     }
   }[route] || { title: 'Panel Internal', subtitle: '', badge: '' };
 
@@ -774,11 +902,53 @@ function syncAdminChrome(route) {
       btn.classList.add('text-muted');
     }
   });
+
+  // Sub-menu Riwayat: pastikan terbuka saat halaman Riwayat/Rekap aktif.
+  const riwayatActive = route === 'admin-history' || route === 'admin-recap';
+  if (riwayatActive) ensureRiwayatMenuOpen();
+  const riwayatParent = document.getElementById('admin-riwayat-toggle');
+  if (riwayatParent) {
+    riwayatParent.classList.toggle('text-ink', riwayatActive);
+    riwayatParent.classList.toggle('font-semibold', riwayatActive);
+    riwayatParent.classList.toggle('text-muted', !riwayatActive);
+  }
+  document.querySelectorAll('.mobile-riwayat-sublink').forEach((btn) => {
+    const active = btn.dataset.mobileAdminRoute === route;
+    btn.classList.toggle('text-white', active);
+    btn.classList.toggle('font-semibold', active);
+    btn.classList.toggle('underline', active);
+    btn.classList.toggle('underline-offset-4', active);
+    btn.classList.toggle('text-white/90', !active);
+  });
+}
+
+// ==================== SUB-MENU LIPAT RIWAYAT ====================
+function syncRiwayatMenuUI() {
+  ['admin-riwayat-submenu', 'mobile-riwayat-submenu'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', !riwayatMenuOpen);
+  });
+  ['admin-riwayat-toggle', 'mobile-riwayat-toggle'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.setAttribute('aria-expanded', String(riwayatMenuOpen));
+  });
+}
+
+function toggleRiwayatMenu(force) {
+  riwayatMenuOpen = typeof force === 'boolean' ? force : !riwayatMenuOpen;
+  syncRiwayatMenuUI();
+}
+
+function ensureRiwayatMenuOpen() {
+  if (!riwayatMenuOpen) {
+    riwayatMenuOpen = true;
+    syncRiwayatMenuUI();
+  }
 }
 
 // ==================== ROUTING & HEADER SYNC ====================
 function navigate(route) {
-  const adminRoutes = ['admin-dashboard', 'admin-queues', 'admin-schedules', 'admin-profile', 'admin-history'];
+  const adminRoutes = ['admin-dashboard', 'admin-queues', 'admin-schedules', 'admin-profile', 'admin-history', 'admin-recap'];
   if (adminRoutes.includes(route)) {
     if (!loggedInUser) {
       route = 'admin-login';
@@ -890,6 +1060,7 @@ function navigate(route) {
     initScrollReveal();
     initStaggerReveal();
     updateHeroParallax();
+    updateServiceLineDraw();
   }
   if (route === 'public-booking') renderBookingForm();
   if (route === 'public-ticket') renderTicketView(currentTicketId);
@@ -899,6 +1070,7 @@ function navigate(route) {
   if (route === 'admin-schedules') renderAdminSchedules();
   if (route === 'admin-profile') renderAdminProfileForm();
   if (route === 'admin-history') renderAdminHistory();
+  if (route === 'admin-recap') renderAdminRecap();
 
   window.scrollTo({ top: 0, behavior: getScrollBehavior() });
   requestScrollEffectsUpdate();
@@ -1089,8 +1261,7 @@ function renderBookingForm() {
   const form = document.getElementById('booking-form');
   const banner = document.getElementById('booking-schedule-banner');
   const noSch = document.getElementById('booking-no-schedule');
-  const errEl = document.getElementById('booking-error');
-  if (errEl) errEl.classList.add('hidden');
+  renderBookingErrors([]);
 
   if (!activeSch) {
     form.classList.add('hidden');
@@ -1147,6 +1318,7 @@ function renderBookingForm() {
     .join('');
 
   preselectedSessionId = null;
+  updateCalculatedAge();
 }
 
 function updateCalculatedAge() {
@@ -1156,9 +1328,49 @@ function updateCalculatedAge() {
     preview.classList.add('hidden');
     return;
   }
-  document.getElementById('bkg-age-text').textContent = calculateRoundedAge(val);
+  // Usia dihitung relatif terhadap tanggal jadwal posyandu yang sedang dibuka.
+  const activeSch = getActiveSchedule();
+  document.getElementById('bkg-age-text').textContent = calculateRoundedAge(val, activeSch?.openDate);
   preview.classList.remove('hidden');
   if (window.lucide) lucide.createIcons();
+}
+
+function renderBookingErrors(errors) {
+  const errEl = document.getElementById('booking-error');
+  if (!errEl) return;
+  const list = Array.isArray(errors) ? errors.filter(Boolean) : errors ? [String(errors)] : [];
+  if (list.length === 0) {
+    errEl.classList.add('hidden');
+    errEl.innerHTML = '';
+    return;
+  }
+  errEl.innerHTML = `
+    <p class="font-semibold">Periksa kembali data pendaftaran berikut:</p>
+    <ul class="list-disc pl-4 mt-1 space-y-0.5">
+      ${list.map((msg) => `<li>${escapeHtml(msg)}</li>`).join('')}
+    </ul>`;
+  errEl.classList.remove('hidden');
+  errEl.scrollIntoView({ behavior: getScrollBehavior(), block: 'nearest' });
+}
+
+function focusFirstInvalidBookingField(payload) {
+  const cleanWa = String(payload.whatsappNumber || '').replace(/[\s-]/g, '');
+  let targetId = '';
+  if (!payload.motherName || payload.motherName.length < 3) targetId = 'bkg-mother-name';
+  else if (!/^(08|628|\+628)[0-9]{7,13}$/.test(cleanWa)) targetId = 'bkg-whatsapp';
+  else if (!payload.childName || payload.childName.length < 2) targetId = 'bkg-child-name';
+  else if (
+    !payload.childBirthDate ||
+    Number.isNaN(Date.parse(payload.childBirthDate)) ||
+    new Date(`${payload.childBirthDate}T23:59:59`) > new Date()
+  ) {
+    targetId = 'bkg-birth-date';
+  } else if (!payload.serviceType) targetId = 'bkg-service-type';
+  else if (!payload.sessionId) {
+    document.querySelector('input[name="sessionId"]:not(:disabled)')?.focus();
+    return;
+  }
+  if (targetId) document.getElementById(targetId)?.focus();
 }
 
 async function handleBookingSubmit(event) {
@@ -1166,9 +1378,8 @@ async function handleBookingSubmit(event) {
   const activeSch = getActiveSchedule();
   if (!activeSch) return;
 
-  const errEl = document.getElementById('booking-error');
   const submitBtn = document.getElementById('btn-booking-submit');
-  errEl.classList.add('hidden');
+  renderBookingErrors([]);
 
   const selectedSessionInput = document.querySelector('input[name="sessionId"]:checked');
   const payload = {
@@ -1181,11 +1392,11 @@ async function handleBookingSubmit(event) {
     serviceType: document.getElementById('bkg-service-type').value
   };
 
-  // Validasi Client-side
+  // Validasi Client-side (tanpa bubble validasi bawaan browser berbahasa Inggris)
   const clientErrors = PosyanduAPI.validate.booking(payload);
   if (clientErrors.length > 0) {
-    errEl.textContent = clientErrors.join(' ');
-    errEl.classList.remove('hidden');
+    renderBookingErrors(clientErrors);
+    focusFirstInvalidBookingField(payload);
     return;
   }
 
@@ -1195,15 +1406,23 @@ async function handleBookingSubmit(event) {
     const created = await PosyanduAPI.createBooking(payload);
     await refreshAppData(false);
 
+    // Bootstrap publik hanya memuat ringkasan antrean; gabungkan tiket yang baru dibuat
+    // (berisi data lengkap dari respons pendaftaran) agar Kartu Tiket Digital dapat ditampilkan.
+    if (created && created.id) {
+      const idx = appData.bookings.findIndex((b) => b.id === created.id);
+      if (idx >= 0) appData.bookings[idx] = { ...appData.bookings[idx], ...created };
+      else appData.bookings.push(created);
+    }
+
     document.getElementById('booking-form').reset();
     document.getElementById('bkg-age-preview').classList.add('hidden');
+    renderBookingErrors([]);
 
     currentTicketId = created.id;
     showToast(`Tiket Antrean ${created.queueNumber} berhasil diterbitkan!`);
     navigate('public-ticket');
   } catch (err) {
-    errEl.textContent = err.errors?.length ? err.errors.join(' ') : err.message;
-    errEl.classList.remove('hidden');
+    renderBookingErrors(err.errors?.length ? err.errors : err.message);
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = 'Konfirmasi & Terbitkan Tiket Antrean';
@@ -1212,11 +1431,13 @@ async function handleBookingSubmit(event) {
 
 // ==================== DIGITAL TICKET & SEARCH ====================
 function renderTicketView(bookingId) {
-  const booking = appData.bookings.find((b) => b.id === bookingId) || appData.bookings[appData.bookings.length - 1];
+  // Tiket lengkap hanya ditampilkan bila datanya sudah tersedia di memori (hasil pendaftaran
+  // baru, verifikasi 4 digit WA, atau pembaruan status); jangan menebak tiket lain.
+  const booking = bookingId ? appData.bookings.find((b) => b.id === bookingId) : null;
   const ticketCard = document.getElementById('printable-ticket-card');
   const emptyCard = document.getElementById('ticket-empty-state');
 
-  if (!booking) {
+  if (!booking || !booking.childName) {
     ticketCard.classList.add('hidden');
     emptyCard.classList.remove('hidden');
     return;
@@ -1224,15 +1445,19 @@ function renderTicketView(bookingId) {
 
   ticketCard.classList.remove('hidden');
   emptyCard.classList.add('hidden');
+  currentTicketId = booking.id;
 
   const schedule = getAllKnownSchedules().find((s) => s.id === booking.scheduleId);
   const session = schedule ? (schedule.sessions || []).find((ses) => ses.id === booking.sessionId) : null;
+  // Untuk tiket dari jadwal arsip yang dibuka lewat Cek Tiket (publik tidak menerima deletedSchedules),
+  // gunakan tanggal jadwal yang disertakan server pada hasil pencarian.
+  const scheduleDate = schedule?.openDate || booking.scheduleDate || '';
 
   document.getElementById('ticket-posyandu-name').textContent = appData.profile.name;
-  document.getElementById('ticket-date-display').textContent = schedule ? formatDateIndo(schedule.openDate) : '-';
+  document.getElementById('ticket-date-display').textContent = scheduleDate ? formatDateIndo(scheduleDate) : '-';
   document.getElementById('ticket-queue-number').textContent = booking.queueNumber;
   document.getElementById('ticket-child-name').textContent = booking.childName;
-  document.getElementById('ticket-child-age').textContent = calculateRoundedAge(booking.childBirthDate);
+  document.getElementById('ticket-child-age').textContent = calculateRoundedAge(booking.childBirthDate, scheduleDate);
   document.getElementById('ticket-mother-name').textContent = booking.motherName;
   document.getElementById('ticket-service-type').textContent = booking.serviceType;
   document.getElementById('ticket-session-badge').textContent = session
@@ -1242,6 +1467,25 @@ function renderTicketView(bookingId) {
   const statusEl = document.getElementById('ticket-status-badge');
   statusEl.textContent = booking.status;
   statusEl.className = `px-3 py-1 rounded-[4px] text-xs font-semibold ${getPublicStatusBadgeClass(booking.status)}`;
+
+  const cancelNoteEl = document.getElementById('ticket-cancellation-note');
+  const cancelNoteTextEl = document.getElementById('ticket-cancellation-note-text');
+  if (cancelNoteEl && cancelNoteTextEl) {
+    const isCancelled = booking.status === 'Batal';
+    cancelNoteEl.classList.toggle('hidden', !isCancelled);
+    if (isCancelled) {
+      cancelNoteTextEl.textContent = booking.cancellationReason
+        ? `Alasan: ${booking.cancellationReason}. Kuota sesi telah dikembalikan untuk pendaftar lain.`
+        : 'Pendaftaran ini telah dibatalkan dan kuota sesi telah dikembalikan untuk pendaftar lain.';
+    } else {
+      cancelNoteTextEl.textContent = '';
+    }
+  }
+
+  const cancelBtn = document.getElementById('ticket-cancel-booking-btn');
+  if (cancelBtn) {
+    cancelBtn.hidden = !isBookingCancellable(booking);
+  }
 
   const waMsg = `Halo Kader ${appData.profile.name}, saya mengonfirmasi pendaftaran antrean online:\n• No. Antrean: ${booking.queueNumber}\n• Nama Anak: ${booking.childName}\n• Nama Ibu: ${booking.motherName}\n• Sesi: ${session ? `${session.name} (${session.startTime}-${session.endTime} WIB)` : '-'}\n• Layanan: ${booking.serviceType}`;
   document.getElementById('ticket-wa-confirm-btn').href = buildWhatsAppLink(waMsg);
@@ -1287,8 +1531,13 @@ async function executeTicketSearch(query) {
       return;
     }
 
+    // Hasil pencarian dari server hanya berisi ringkasan aman (tanpa nomor WA/nama ibu).
+    // Simpan ringkasan di memori agar target tombol verifikasi & pembatalan dikenali.
     matches.forEach((m) => {
-      if (!appData.bookings.some((b) => b.id === m.id)) {
+      const idx = appData.bookings.findIndex((b) => b.id === m.id);
+      if (idx >= 0) {
+        appData.bookings[idx] = { ...appData.bookings[idx], ...m };
+      } else {
         appData.bookings.push(m);
       }
     });
@@ -1297,6 +1546,10 @@ async function executeTicketSearch(query) {
       .map((b) => {
         const sch = getAllKnownSchedules().find((s) => s.id === b.scheduleId);
         const ses = sch ? (sch.sessions || []).find((s) => s.id === b.sessionId) : null;
+        const scheduleDate = sch?.openDate || b.scheduleDate || '';
+        const sessionLine = ses
+          ? `${escapeHtml(ses.name)} · ${escapeHtml(ses.startTime)}–${escapeHtml(ses.endTime)} WIB`
+          : 'Sesi tidak ditemukan';
         return `
           <div class="bg-sage rounded-[6px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
@@ -1308,18 +1561,20 @@ async function executeTicketSearch(query) {
                   <h3 class="font-editorial text-2xl text-ink leading-none">${escapeHtml(b.childName)}</h3>
                   <span class="px-2.5 py-0.5 rounded-[3px] text-[11px] font-semibold ${getPublicStatusBadgeClass(b.status)}">${escapeHtml(b.status)}</span>
                 </div>
-                <p class="text-xs text-[#434A39] mt-1">Ibu ${escapeHtml(b.motherName)} · ${escapeHtml(b.serviceType)}</p>
-                <p class="text-xs text-ink font-medium mt-0.5 tabular-nums">${sch ? formatShortDateIndo(sch.openDate) : '-'} · ${ses ? `${escapeHtml(ses.startTime)}–${escapeHtml(ses.endTime)} WIB` : '-'}</p>
+                <p class="text-xs text-[#434A39] mt-1.5">${sessionLine}</p>
+                <p class="text-[11px] text-muted mt-0.5 tabular-nums">${scheduleDate ? formatShortDateIndo(scheduleDate) : '-'}</p>
               </div>
             </div>
-            <button
-              type="button"
-              onclick="openFullTicket('${escapeHtml(b.id)}')"
-              class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs font-medium transition-colors min-h-[42px]"
-            >
-              <span>Buka Tiket Lengkap</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </button>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="openTicketVerifyModal('${escapeHtml(b.id)}')"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs font-medium transition-colors min-h-[42px]"
+              >
+                <span>Buka Tiket Lengkap</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
           </div>`;
       })
       .join('');
@@ -1332,15 +1587,395 @@ async function executeTicketSearch(query) {
   }
 }
 
-function openFullTicket(bookingId) {
-  currentTicketId = bookingId;
-  navigate('public-ticket');
+// ==================== MODAL VERIFIKASI 4 DIGIT NOMOR WHATSAPP ====================
+function getVerifyTicketInputs() {
+  return Array.from(document.querySelectorAll('.verify-wa-digit'));
+}
+
+function getVerifyTicketDigits() {
+  return getVerifyTicketInputs()
+    .map((input) => String(input.value || '').replace(/\D/g, ''))
+    .join('')
+    .slice(0, 4);
+}
+
+function renderVerifyTicketError(message) {
+  const el = document.getElementById('verify-ticket-error');
+  if (!el) return;
+  const text = String(message || '').trim();
+  if (!text) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  el.textContent = text;
+  el.classList.remove('hidden');
+  const modal = document.getElementById('modal-verify-ticket');
+  if (modal) {
+    modal.classList.remove('is-shaking');
+    void modal.offsetWidth;
+    modal.classList.add('is-shaking');
+    setTimeout(() => modal.classList.remove('is-shaking'), 420);
+  }
+}
+
+function refreshVerifyTicketDigitsUI() {
+  const inputs = getVerifyTicketInputs();
+  inputs.forEach((input) => input.classList.toggle('is-filled', Boolean(input.value)));
+  const complete = /^\d{4}$/.test(getVerifyTicketDigits());
+  const btn = document.getElementById('btn-verify-ticket-submit');
+  if (btn) {
+    btn.disabled = !complete || verifyTicketBusy;
+    btn.classList.toggle('opacity-45', !complete || verifyTicketBusy);
+    btn.classList.toggle('cursor-not-allowed', !complete || verifyTicketBusy);
+  }
+}
+
+function setVerifyTicketBusy(busy) {
+  verifyTicketBusy = Boolean(busy);
+  getVerifyTicketInputs().forEach((input) => {
+    input.disabled = verifyTicketBusy;
+  });
+  const btn = document.getElementById('btn-verify-ticket-submit');
+  if (btn) {
+    const label = btn.querySelector('span');
+    if (label) label.textContent = verifyTicketBusy ? 'Memverifikasi...' : 'Konfirmasi';
+  }
+  refreshVerifyTicketDigitsUI();
+}
+
+function fillVerifyTicketDigits(rawDigits) {
+  const digits = String(rawDigits || '').replace(/\D/g, '').slice(0, 4);
+  const inputs = getVerifyTicketInputs();
+  if (!inputs.length) return;
+  inputs.forEach((input) => {
+    input.value = '';
+  });
+  digits.split('').forEach((digit, idx) => {
+    if (inputs[idx]) inputs[idx].value = digit;
+  });
+  const focusIdx = Math.min(digits.length, inputs.length - 1);
+  if (digits.length > 0) {
+    inputs[focusIdx].focus();
+    inputs[focusIdx].select?.();
+  }
+  refreshVerifyTicketDigitsUI();
+}
+
+function initVerifyTicketDigits() {
+  const inputs = getVerifyTicketInputs();
+  if (!inputs.length) return;
+
+  const handlePaste = (event) => {
+    const clipboard = event.clipboardData || window.clipboardData;
+    const text = clipboard ? clipboard.getData('text') || '' : '';
+    const digits = text.replace(/\D/g, '').slice(0, 4);
+    if (!digits) return;
+    event.preventDefault();
+    renderVerifyTicketError('');
+    fillVerifyTicketDigits(digits);
+  };
+
+  inputs.forEach((input, idx) => {
+    input.addEventListener('focus', () => input.select?.());
+    input.addEventListener('input', () => {
+      renderVerifyTicketError('');
+      const digits = String(input.value || '').replace(/\D/g, '');
+      if (!digits) {
+        input.value = '';
+        refreshVerifyTicketDigitsUI();
+        return;
+      }
+      if (digits.length > 1) {
+        fillVerifyTicketDigits(digits);
+        return;
+      }
+      input.value = digits;
+      if (idx < inputs.length - 1) {
+        inputs[idx + 1].focus();
+        inputs[idx + 1].select?.();
+      }
+      refreshVerifyTicketDigitsUI();
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Backspace') {
+        event.preventDefault();
+        renderVerifyTicketError('');
+        if (input.value) {
+          input.value = '';
+          refreshVerifyTicketDigitsUI();
+        } else if (idx > 0) {
+          inputs[idx - 1].value = '';
+          inputs[idx - 1].focus();
+          refreshVerifyTicketDigitsUI();
+        }
+      } else if (event.key === 'ArrowLeft' && idx > 0) {
+        event.preventDefault();
+        inputs[idx - 1].focus();
+      } else if (event.key === 'ArrowRight' && idx < inputs.length - 1) {
+        event.preventDefault();
+        inputs[idx + 1].focus();
+      }
+    });
+    input.addEventListener('paste', handlePaste);
+  });
+}
+
+function openTicketVerifyModal(bookingId) {
+  const booking = appData.bookings.find((b) => b.id === bookingId);
+  const modal = document.getElementById('modal-verify-ticket');
+  const desc = document.getElementById('verify-ticket-desc');
+  if (!booking || !modal) {
+    showToast('Tiket tidak ditemukan. Silakan cari ulang tiket Anda.');
+    return;
+  }
+  verifyTicketTargetId = booking.id;
+  if (desc) {
+    desc.textContent = `Demi menjaga privasi data peserta, silakan masukkan 4 digit terakhir nomor WhatsApp yang didaftarkan untuk tiket ${booking.queueNumber || '-'}.`;
+  }
+  getVerifyTicketInputs().forEach((input) => {
+    input.value = '';
+    input.classList.remove('is-filled');
+  });
+  renderVerifyTicketError('');
+  setVerifyTicketBusy(false);
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  if (window.lucide) lucide.createIcons();
+  setTimeout(() => {
+    const first = getVerifyTicketInputs()[0];
+    if (first) {
+      first.focus();
+      first.select?.();
+    }
+  }, 40);
+}
+
+function closeTicketVerifyModal() {
+  const modal = document.getElementById('modal-verify-ticket');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  verifyTicketTargetId = null;
+  renderVerifyTicketError('');
+  setVerifyTicketBusy(false);
+  getVerifyTicketInputs().forEach((input) => {
+    input.value = '';
+    input.classList.remove('is-filled');
+  });
+}
+
+async function handleVerifyTicketSubmit(event) {
+  event.preventDefault();
+  const targetId = verifyTicketTargetId;
+  if (!targetId || verifyTicketBusy) return;
+  const digits = getVerifyTicketDigits();
+  if (!/^\d{4}$/.test(digits)) {
+    renderVerifyTicketError('Masukkan 4 digit terakhir nomor WhatsApp.');
+    const inputs = getVerifyTicketInputs();
+    const empty = inputs.find((input) => !input.value);
+    (empty || inputs[0])?.focus();
+    return;
+  }
+
+  try {
+    renderVerifyTicketError('');
+    setVerifyTicketBusy(true);
+    const res = await PosyanduAPI.verifyBookingWa(targetId, { last4Wa: digits });
+    const verified = res && res.booking;
+    if (!verified || !verified.id) {
+      throw new Error('Verifikasi gagal. Silakan coba lagi.');
+    }
+
+    // Data lengkap dari server (setelah verifikasi berhasil) digabungkan ke memori
+    // agar Kartu Tiket Digital Lengkap, cetak PDF, dan tombol pembatalan berfungsi.
+    const idx = appData.bookings.findIndex((b) => b.id === verified.id);
+    if (idx >= 0) appData.bookings[idx] = { ...appData.bookings[idx], ...verified };
+    else appData.bookings.push(verified);
+
+    closeTicketVerifyModal();
+    currentTicketId = verified.id;
+    navigate('public-ticket');
+    if (window.lucide) lucide.createIcons();
+    showToast(`Verifikasi berhasil. Tiket ${verified.queueNumber || ''} ditampilkan lengkap.`);
+  } catch (err) {
+    setVerifyTicketBusy(false);
+    renderVerifyTicketError(err.message || '4 digit terakhir nomor WhatsApp tidak sesuai.');
+    const inputs = getVerifyTicketInputs();
+    if (inputs[0]) {
+      inputs[0].focus();
+      inputs[0].select?.();
+    }
+  }
 }
 
 function getPublicStatusBadgeClass(status) {
   if (status === 'Hadir') return 'bg-olive text-white';
   if (status === 'Batal') return 'bg-coralbrand/50 text-ink';
   return 'bg-white text-ink border border-hairline';
+}
+
+// ==================== PEMBATALAN PENDAFTARAN MANDIRI (WARGA) ====================
+function getScheduleForBooking(booking) {
+  if (!booking) return null;
+  return getAllKnownSchedules().find((s) => s.id === booking.scheduleId) || null;
+}
+
+function isBookingCancellable(booking) {
+  if (!booking || booking.status !== 'Terdaftar') return false;
+  const schedule = getScheduleForBooking(booking);
+  if (!schedule) return false;
+  if (schedule.deletedAt || !schedule.isActive) return false;
+  const openDate = String(schedule.openDate || '').slice(0, 10);
+  if (!openDate || openDate < getTodayIsoDate()) return false;
+  return true;
+}
+
+function renderCancelBookingErrors(errors) {
+  const errEl = document.getElementById('cancel-booking-errors');
+  if (!errEl) return;
+  const list = Array.isArray(errors) ? errors.filter(Boolean) : errors ? [String(errors)] : [];
+  if (list.length === 0) {
+    errEl.classList.add('hidden');
+    errEl.innerHTML = '';
+    return;
+  }
+  errEl.innerHTML = `
+    <p class="font-semibold">Pembatalan belum dapat diproses:</p>
+    <ul class="list-disc pl-4 mt-1 space-y-0.5">
+      ${list.map((msg) => `<li>${escapeHtml(msg)}</li>`).join('')}
+    </ul>`;
+  errEl.classList.remove('hidden');
+}
+
+function syncCancelReasonOther() {
+  const select = document.getElementById('cancel-reason-select');
+  const other = document.getElementById('cancel-reason-other');
+  if (!select || !other) return;
+  const showOther = select.value === 'Lainnya';
+  other.classList.toggle('hidden', !showOther);
+  if (!showOther) other.value = '';
+}
+
+function openCancelBookingModal(bookingId) {
+  const booking = appData.bookings.find((b) => b.id === bookingId);
+  if (!booking || !isBookingCancellable(booking)) {
+    showToast('Pendaftaran ini tidak dapat dibatalkan secara mandiri.');
+    return;
+  }
+  const modal = document.getElementById('modal-cancel-booking');
+  const form = document.getElementById('cancel-booking-form');
+  const summaryEl = document.getElementById('cancel-booking-summary');
+  const input = document.getElementById('cancel-last4-wa');
+  if (!modal || !form || !input) return;
+
+  const schedule = getScheduleForBooking(booking);
+  const ses = schedule ? (schedule.sessions || []).find((s) => s.id === booking.sessionId) : null;
+  const scheduleDate = schedule?.openDate || booking.scheduleDate || '';
+  cancelBookingTargetId = booking.id;
+  form.reset();
+  syncCancelReasonOther();
+  renderCancelBookingErrors([]);
+  input.value = '';
+  if (summaryEl) {
+    const motherPart = booking.motherName ? ` · Ibu ${booking.motherName}` : '';
+    summaryEl.textContent = `${booking.childName} · No. Antrean ${booking.queueNumber}${motherPart}${ses ? ` · ${ses.name} (${ses.startTime}–${ses.endTime} WIB)` : ''}${scheduleDate ? ` · ${formatShortDateIndo(scheduleDate)}` : ''}`;
+  }
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  if (window.lucide) lucide.createIcons();
+  setTimeout(() => input.focus(), 40);
+}
+
+function closeCancelBookingModal() {
+  const modal = document.getElementById('modal-cancel-booking');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  cancelBookingTargetId = null;
+  renderCancelBookingErrors([]);
+  setCancelBookingSubmitBusy(false);
+}
+
+function setCancelBookingSubmitBusy(busy) {
+  const btn = document.getElementById('btn-cancel-booking-submit');
+  if (!btn) return;
+  btn.disabled = Boolean(busy);
+  btn.classList.toggle('opacity-60', Boolean(busy));
+  btn.classList.toggle('cursor-not-allowed', Boolean(busy));
+  const label = btn.querySelector('span');
+  if (label) label.textContent = busy ? 'Memproses Pembatalan...' : 'Ya, Batalkan Pendaftaran';
+}
+
+async function handleCancelBookingSubmit(event) {
+  event.preventDefault();
+  const targetId = cancelBookingTargetId;
+  if (!targetId) return;
+  const input = document.getElementById('cancel-last4-wa');
+  const last4 = String(input?.value || '').replace(/\D/g, '');
+  if (input && input.value !== last4) input.value = last4;
+  const preset = document.getElementById('cancel-reason-select')?.value || '';
+  const other = document.getElementById('cancel-reason-other')?.value.trim() || '';
+
+  const errors = [];
+  if (!/^[0-9]{4}$/.test(last4)) {
+    errors.push('Masukkan 4 digit terakhir nomor WhatsApp pendaftar (angka saja).');
+  }
+  if (preset === 'Lainnya' && !other) {
+    errors.push('Tuliskan alasan pembatalan singkat bila memilih Lainnya.');
+  }
+  let reason = '';
+  if (preset === 'Lainnya') reason = other;
+  else if (preset) reason = other ? `${preset} — ${other}` : preset;
+  if (reason.length > 200) {
+    errors.push('Alasan pembatalan maksimal 200 karakter.');
+  }
+  if (errors.length > 0) {
+    renderCancelBookingErrors(errors);
+    input?.focus();
+    return;
+  }
+
+  const bookingBefore = appData.bookings.find((b) => b.id === targetId);
+  try {
+    renderCancelBookingErrors([]);
+    setCancelBookingSubmitBusy(true);
+    const res = await PosyanduAPI.cancelBooking(targetId, { last4Wa: last4, reason });
+    closeCancelBookingModal();
+
+    await refreshAppData(false).catch(() => {});
+    if (res.booking) {
+      const idx = appData.bookings.findIndex((b) => b.id === res.booking.id);
+      if (idx >= 0) appData.bookings[idx] = { ...appData.bookings[idx], ...res.booking };
+      else appData.bookings.push(res.booking);
+    }
+
+    const quota = res.quota;
+    const qNumber = res.booking?.queueNumber || bookingBefore?.queueNumber || '';
+    showToast(
+      `Pendaftaran ${qNumber} berhasil dibatalkan${quota ? ` · sisa kuota sesi ${quota.remaining}/${quota.maxQuota}` : ''}.`
+    );
+
+    syncAdminChrome(currentRoute);
+    if (currentRoute === 'public-ticket') renderTicketView(targetId);
+    if (currentRoute === 'public-check-ticket') {
+      const query = document.getElementById('check-ticket-input')?.value.trim();
+      if (query) executeTicketSearch(query);
+      else renderCheckTicketInitial();
+    }
+    if (currentRoute === 'public-home') renderPublicHome();
+    if (currentRoute === 'public-booking') renderBookingForm();
+    if (currentRoute === 'admin-dashboard') renderAdminDashboard();
+    if (currentRoute === 'admin-queues') renderAdminQueues();
+    if (currentRoute === 'admin-recap') renderAdminRecap();
+  } catch (err) {
+    const list = err.errors?.length ? err.errors : [err.message || 'Gagal membatalkan pendaftaran.'];
+    renderCancelBookingErrors(list);
+  } finally {
+    setCancelBookingSubmitBusy(false);
+  }
 }
 
 // ==================== AUTHENTICATION (SUPABASE AUTH) ====================
@@ -1444,22 +2079,80 @@ function selectDashboardSession(index) {
   renderAdminDashboard();
 }
 
+function getDashboardScheduleList() {
+  const map = new Map();
+  const addSchedule = (sch, archived) => {
+    if (!sch || !sch.id) return;
+    const isArchived = Boolean(archived || sch.deletedAt || sch.isArchived);
+    if (map.has(sch.id)) {
+      const existing = map.get(sch.id);
+      existing.isArchived = existing.isArchived || isArchived;
+      return;
+    }
+    map.set(sch.id, { ...sch, isArchived });
+  };
+  (appData.schedules || []).forEach((s) => addSchedule(s, false));
+  (appData.deletedSchedules || []).forEach((s) => addSchedule(s, true));
+  // Fallback: jadwal yang hanya muncul pada data antrean (mis. daftar arsip belum termuat).
+  (appData.bookings || []).forEach((b) => {
+    if (b.scheduleId && !map.has(b.scheduleId)) {
+      map.set(b.scheduleId, {
+        id: b.scheduleId,
+        openDate: b.scheduleDate || '',
+        startTime: '',
+        endTime: '',
+        sessions: [],
+        isActive: false,
+        deletedAt: null,
+        isArchived: true
+      });
+    }
+  });
+  return Array.from(map.values()).sort((a, b) => {
+    const dateCmp = String(b.openDate || '').localeCompare(String(a.openDate || ''));
+    if (dateCmp !== 0) return dateCmp;
+    return String(a.id).localeCompare(String(b.id));
+  });
+}
+
+function isDashboardScheduleHistorical(schedule) {
+  if (!schedule) return false;
+  if (schedule.isArchived || schedule.deletedAt) return true;
+  const date = String(schedule.openDate || '').slice(0, 10);
+  return Boolean(date) && date < getTodayIsoDate();
+}
+
+// Status efektif khusus dashboard: pendaftar 'Terdaftar' pada jadwal arsip/terlewat
+// dihitung sebagai Tidak Hadir (No-Show) di distribusi tanpa mengubah data di database.
+function getDashboardEffectiveStatus(booking, schedule) {
+  if (booking.status === 'Terdaftar' && isDashboardScheduleHistorical(schedule)) return 'Tidak Hadir';
+  return booking.status;
+}
+
+function getDashboardStatusBadgeClass(status) {
+  if (status === 'Hadir') return 'bg-olive text-white';
+  if (status === 'Batal') return 'bg-coralbrand/40 text-ink';
+  if (status === 'Tidak Hadir') return 'bg-[#F7E7D8] text-[#7A4A1D] border border-[#E7C9AE]';
+  return 'bg-sage text-[#2A3022]';
+}
+
 function renderAdminDashboard() {
   syncAdminChrome('admin-dashboard');
 
-  const schedules = appData.schedules || [];
-  const scheduleIds = new Set(schedules.map((s) => s.id));
+  const allSchedules = getDashboardScheduleList();
+  const allScheduleMap = new Map(allSchedules.map((s) => [s.id, s]));
+  const allScheduleIds = new Set(allSchedules.map((s) => s.id));
   const periodSelect = document.getElementById('dash-period-filter');
   if (periodSelect) {
     const prevVal = dashboardPeriodFilter || 'all';
     periodSelect.innerHTML = [
       '<option value="all">Semua Periode</option>',
-      ...schedules.map(
-        (s) =>
-          `<option value="${escapeHtml(s.id)}">${formatShortDateIndo(s.openDate)}${s.isActive ? ' (Aktif)' : ''}</option>`
-      )
+      ...allSchedules.map((s) => {
+        const tag = isDashboardScheduleHistorical(s) ? 'Arsip' : s.isActive ? 'Aktif' : 'Nonaktif';
+        return `<option value="${escapeHtml(s.id)}">${escapeHtml(formatShortDateIndo(s.openDate))} (${tag})</option>`;
+      })
     ].join('');
-    if (prevVal !== 'all' && schedules.some((s) => s.id === prevVal)) {
+    if (prevVal !== 'all' && allSchedules.some((s) => s.id === prevVal)) {
       dashboardPeriodFilter = prevVal;
     } else {
       dashboardPeriodFilter = 'all';
@@ -1468,35 +2161,55 @@ function renderAdminDashboard() {
   }
 
   const isAllPeriods = dashboardPeriodFilter === 'all';
-  const sch = isAllPeriods ? null : schedules.find((s) => s.id === dashboardPeriodFilter) || null;
-  const scopedBookings = appData.bookings.filter((b) => scheduleIds.has(b.scheduleId));
-  const schBookings = isAllPeriods
-    ? scopedBookings
-    : sch
-      ? scopedBookings.filter((b) => b.scheduleId === sch.id)
-      : [];
+  const sch = isAllPeriods ? null : allScheduleMap.get(dashboardPeriodFilter) || null;
+  const historicalSelected = Boolean(sch && isDashboardScheduleHistorical(sch));
+  const scopedBookings = appData.bookings.filter((b) => allScheduleIds.has(b.scheduleId));
+  const schBookings = (isAllPeriods ? scopedBookings : sch ? scopedBookings.filter((b) => b.scheduleId === sch.id) : []).map(
+    (b) => {
+      const bookingSchedule = allScheduleMap.get(b.scheduleId) || null;
+      return {
+        ...b,
+        _schedule: bookingSchedule,
+        _historical: isDashboardScheduleHistorical(bookingSchedule),
+        _effectiveStatus: getDashboardEffectiveStatus(b, bookingSchedule)
+      };
+    }
+  );
 
   const totalDaftar = schBookings.length;
-  const hadir = schBookings.filter((b) => b.status === 'Hadir').length;
-  const menunggu = schBookings.filter((b) => b.status === 'Terdaftar').length;
-  const batal = schBookings.filter((b) => b.status === 'Batal').length;
+  const hadir = schBookings.filter((b) => b._effectiveStatus === 'Hadir').length;
+  const menunggu = schBookings.filter((b) => b._effectiveStatus === 'Terdaftar').length;
+  const tidakHadir = schBookings.filter((b) => b._effectiveStatus === 'Tidak Hadir').length;
+  const batal = schBookings.filter((b) => b._effectiveStatus === 'Batal').length;
+  const pendingBucket = menunggu + tidakHadir;
   const totalKuota = isAllPeriods
-    ? schedules.reduce(
+    ? allSchedules.reduce(
         (acc, s) => acc + (s.sessions || []).reduce((sum, ses) => sum + Number(ses.maxQuota || 0), 0),
         0
       )
     : sch
       ? (sch.sessions || []).reduce((acc, s) => acc + Number(s.maxQuota || 0), 0)
       : 0;
-  const aktifCount = hadir + menunggu;
+  const aktifCount = hadir + menunggu + tidakHadir;
   const sisaSlot = Math.max(0, totalKuota - aktifCount);
 
   document.getElementById('dash-stat-total').textContent = totalDaftar;
   document.getElementById('dash-stat-hadir').textContent = hadir;
-  document.getElementById('dash-stat-menunggu').textContent = menunggu;
+  document.getElementById('dash-stat-menunggu').textContent = historicalSelected ? tidakHadir : menunggu;
+  const chipLabelEl = document.getElementById('dash-stat-menunggu-label');
+  if (chipLabelEl) chipLabelEl.textContent = historicalSelected ? 'no-show' : 'tunggu';
   document.getElementById('dash-stat-batal').textContent = batal;
   document.getElementById('dash-stat-kuota').textContent = totalKuota;
   document.getElementById('dash-stat-sisa').textContent = sisaSlot;
+
+  const attendanceLabelEl = document.getElementById('dash-attendance-label');
+  if (attendanceLabelEl) {
+    attendanceLabelEl.textContent = historicalSelected
+      ? 'KEHADIRAN JADWAL ARSIP'
+      : isAllPeriods
+        ? 'KEHADIRAN SEMUA PERIODE'
+        : 'KEHADIRAN HARI INI';
+  }
 
   const pct = aktifCount > 0 ? Math.round((hadir / aktifCount) * 100) : 0;
   document.getElementById('dash-attendance-pct').textContent = `${pct}%`;
@@ -1510,32 +2223,48 @@ function renderAdminDashboard() {
     distDatePill.textContent = isAllPeriods
       ? 'Semua Periode'
       : sch
-        ? formatShortDateIndo(sch.openDate)
+        ? `${formatShortDateIndo(sch.openDate)}${historicalSelected ? ' · Arsip' : ''}`
         : 'Belum Ada Jadwal';
   }
 
   document.getElementById('bubble-hadir-val').textContent = hadir;
-  document.getElementById('bubble-menunggu-val').textContent = menunggu;
+  document.getElementById('bubble-menunggu-val').textContent = pendingBucket;
   document.getElementById('bubble-batal-val').textContent = batal;
 
+  const bubblePendingLabel = document.getElementById('bubble-menunggu-label');
+  if (bubblePendingLabel) {
+    if (historicalSelected) bubblePendingLabel.textContent = 'Tidak Hadir';
+    else if (tidakHadir > 0) bubblePendingLabel.textContent = menunggu > 0 ? 'Menunggu / No-Show' : 'Tidak Hadir';
+    else bubblePendingLabel.textContent = 'Menunggu';
+  }
+  const progPendingLabel = document.getElementById('prog-menunggu-label');
+  if (progPendingLabel) {
+    if (historicalSelected) progPendingLabel.textContent = 'Tidak Hadir (No-Show)';
+    else if (tidakHadir > 0) {
+      progPendingLabel.textContent = menunggu > 0 ? 'Menunggu / Tidak Hadir (No-Show)' : 'Tidak Hadir (No-Show)';
+    } else progPendingLabel.textContent = 'Menunggu Kedatangan';
+  }
+
   const pHadir = totalDaftar > 0 ? Math.round((hadir / totalDaftar) * 100) : 0;
-  const pMenunggu = totalDaftar > 0 ? Math.round((menunggu / totalDaftar) * 100) : 0;
+  const pPending = totalDaftar > 0 ? Math.round((pendingBucket / totalDaftar) * 100) : 0;
   const pBatal = totalDaftar > 0 ? Math.round((batal / totalDaftar) * 100) : 0;
 
   document.getElementById('prog-hadir-pct').textContent = `${pHadir}%`;
   document.getElementById('prog-hadir-bar').style.width = `${pHadir}%`;
-  document.getElementById('prog-menunggu-pct').textContent = `${pMenunggu}%`;
-  document.getElementById('prog-menunggu-bar').style.width = `${pMenunggu}%`;
+  document.getElementById('prog-menunggu-pct').textContent = `${pPending}%`;
+  document.getElementById('prog-menunggu-bar').style.width = `${pPending}%`;
   document.getElementById('prog-batal-pct').textContent = `${pBatal}%`;
   document.getElementById('prog-batal-bar').style.width = `${pBatal}%`;
 
-  // Susun statistik sesi (agregat seluruh jadwal saat "Semua Periode" dipilih).
+  // Susun statistik sesi (agregat seluruh jadwal aktif + arsip saat "Semua Periode" dipilih).
   let sessionStats = [];
   if (isAllPeriods) {
     const aggregate = new Map();
-    schedules.forEach((s) => {
+    allSchedules.forEach((s) => {
       (s.sessions || []).forEach((ses) => {
-        const key = `${ses.name || 'Sesi'}|${ses.startTime || ''}|${ses.endTime || ''}`;
+        // Gabungkan sesi lintas jadwal berdasarkan prefix (A/B/C) + jam agar sesi
+        // dengan nama sedikit berbeda pada jadwal arsip tetap tampil pada bar yang sama.
+        const key = `${ses.prefix || ses.name || 'Sesi'}|${ses.startTime || ''}|${ses.endTime || ''}`;
         if (!aggregate.has(key)) {
           aggregate.set(key, {
             key,
@@ -1588,7 +2317,7 @@ function renderAdminDashboard() {
     const busiestIdx = sessionStats.reduce((bestIdx, s, idx) => {
       return s.used > sessionStats[bestIdx].used ? idx : bestIdx;
     }, 0);
-    let selectedIdx =
+    const selectedIdx =
       Number.isInteger(dashboardSelectedSession) && dashboardSelectedSession >= 0 && dashboardSelectedSession < sessionStats.length
         ? dashboardSelectedSession
         : busiestIdx;
@@ -1644,33 +2373,43 @@ function renderAdminDashboard() {
   } else {
     recentList.innerHTML = recent
       .map((b) => {
-        const bSch = schedules.find((s) => s.id === b.scheduleId) || null;
+        const bSch = b._schedule || null;
         const ses = bSch ? (bSch.sessions || []).find((s) => s.id === b.sessionId) : null;
+        const scheduleDate = bSch?.openDate || b.scheduleDate || '';
+        const rowHistorical = Boolean(b._historical);
+        const effectiveStatus = b._effectiveStatus;
+        const statusLabel = effectiveStatus === 'Tidak Hadir' ? 'Tidak Hadir (No-Show)' : effectiveStatus;
         return `
           <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3.5">
               <span class="px-3 py-1 rounded-[4px] bg-sage border border-[#BFC8AE] font-editorial text-lg tabular-nums text-ink">${escapeHtml(b.queueNumber)}</span>
               <div>
-                <p class="text-sm font-semibold text-ink">${escapeHtml(b.childName)} <span class="text-xs font-normal text-muted">(${calculateRoundedAge(b.childBirthDate)})</span></p>
-                <p class="text-xs text-muted">Ibu ${escapeHtml(b.motherName)} · ${escapeHtml(b.serviceType)} · ${ses ? escapeHtml(ses.name) : '-'}</p>
+                <p class="text-sm font-semibold text-ink">${escapeHtml(b.childName)} <span class="text-xs font-normal text-muted">(${calculateRoundedAge(b.childBirthDate, scheduleDate)})</span></p>
+                <p class="text-xs text-muted">Ibu ${escapeHtml(b.motherName)} · ${escapeHtml(b.serviceType)} · ${ses ? escapeHtml(ses.name) : '-'}${scheduleDate ? ` · ${formatShortDateIndo(scheduleDate)}${rowHistorical ? ' (Arsip)' : ''}` : ''}</p>
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-2.5 py-1 rounded-[3px] text-[11px] font-semibold ${getStatusBadgeClass(b.status)}">${escapeHtml(b.status)}</span>
+              <span class="px-2.5 py-1 rounded-[3px] text-[11px] font-semibold ${getDashboardStatusBadgeClass(effectiveStatus)}">${escapeHtml(statusLabel)}</span>
               ${
-                b.status !== 'Hadir'
-                  ? `<button type="button" onclick="updateBookingStatus('${escapeHtml(b.id)}', 'Hadir')" class="px-3.5 py-1.5 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs font-medium transition-colors">Hadir</button>`
-                  : ''
-              }
-              ${
-                b.status !== 'Batal'
-                  ? `<button type="button" onclick="openExamModal('${escapeHtml(b.id)}')" class="px-3.5 py-1.5 rounded-[4px] bg-sage hover:bg-sagehover text-ink text-xs font-medium transition-colors">Input Hasil Periksa</button>`
-                  : ''
-              }
-              ${
-                b.status !== 'Batal'
-                  ? `<button type="button" onclick="updateBookingStatus('${escapeHtml(b.id)}', 'Batal')" class="px-3.5 py-1.5 rounded-[4px] bg-white border border-hairline hover:border-coralbrand text-ink text-xs font-medium transition-colors">Batal</button>`
-                  : `<button type="button" onclick="updateBookingStatus('${escapeHtml(b.id)}', 'Terdaftar')" class="px-3.5 py-1.5 rounded-[4px] bg-white border border-hairline text-ink text-xs font-medium">Pulihkan</button>`
+                rowHistorical
+                  ? ''
+                  : `
+                    ${
+                      b.status !== 'Hadir'
+                        ? `<button type="button" onclick="updateBookingStatus('${escapeHtml(b.id)}', 'Hadir')" class="px-3.5 py-1.5 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs font-medium transition-colors">Hadir</button>`
+                        : ''
+                    }
+                    ${
+                      b.status !== 'Batal'
+                        ? `<button type="button" onclick="openExamModal('${escapeHtml(b.id)}')" class="px-3.5 py-1.5 rounded-[4px] bg-sage hover:bg-sagehover text-ink text-xs font-medium transition-colors">Input Hasil Periksa</button>`
+                        : ''
+                    }
+                    ${
+                      b.status !== 'Batal'
+                        ? `<button type="button" onclick="updateBookingStatus('${escapeHtml(b.id)}', 'Batal')" class="px-3.5 py-1.5 rounded-[4px] bg-white border border-hairline hover:border-coralbrand text-ink text-xs font-medium transition-colors">Batal</button>`
+                        : `<button type="button" onclick="updateBookingStatus('${escapeHtml(b.id)}', 'Terdaftar')" class="px-3.5 py-1.5 rounded-[4px] bg-white border border-hairline text-ink text-xs font-medium">Pulihkan</button>`
+                    }
+                  `
               }
             </div>
           </div>`;
@@ -1742,7 +2481,7 @@ function renderQueueRowMarkup(b, rowSch, ses) {
       </td>
       <td class="py-4 px-4 align-top">
         <p class="font-semibold text-ink">${escapeHtml(b.childName)}</p>
-        <p class="text-xs text-muted mt-0.5 tabular-nums">${calculateRoundedAge(b.childBirthDate)} · Lahir ${formatShortDateIndo(b.childBirthDate)}</p>
+        <p class="text-xs text-muted mt-0.5 tabular-nums">${calculateRoundedAge(b.childBirthDate, rowSch?.openDate)} · Lahir ${formatShortDateIndo(b.childBirthDate)}</p>
       </td>
       <td class="py-4 px-4 align-top">
         <p class="text-xs font-medium text-ink">Ibu ${escapeHtml(b.motherName)}</p>
@@ -1950,18 +2689,6 @@ function getTodayIsoDate() {
   return new Date(d.getTime() - tzOffset).toISOString().slice(0, 10);
 }
 
-function calculateMonthsBetween(birthDateStr, refDateStr) {
-  if (!birthDateStr) return 0;
-  const parts = String(birthDateStr).split('-');
-  if (parts.length !== 3) return 0;
-  const birth = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-  const ref = refDateStr ? new Date(`${refDateStr}T00:00:00`) : new Date();
-  if (Number.isNaN(birth.getTime()) || Number.isNaN(ref.getTime())) return 0;
-  let months = (ref.getFullYear() - birth.getFullYear()) * 12 + (ref.getMonth() - birth.getMonth());
-  if (ref.getDate() < birth.getDate()) months -= 1;
-  return Math.max(0, months);
-}
-
 function formatAgeMonths(months) {
   const total = Math.max(0, Math.round(Number(months) || 0));
   if (total < 24) return `${total} Bulan`;
@@ -2005,12 +2732,14 @@ function getChildHistoryKey(rec) {
   return `${String(rec.childName || '').trim().toLowerCase()}|${String(rec.parentName || '').trim().toLowerCase()}`;
 }
 
-function updateHistoryBadge() {
-  const sideHistory = document.getElementById('side-badge-history');
-  const mobileHistory = document.getElementById('mobile-badge-history');
-  const count = historyRecords.length;
-  if (sideHistory) sideHistory.textContent = count;
-  if (mobileHistory) mobileHistory.textContent = count;
+function invalidateRecapState() {
+  recapRecords = [];
+  recapLoaded = false;
+  recapLoadPromise = null;
+  recapRequestSeq += 1;
+  recapPeriodFilter = 'all';
+  recapScheduleFilter = 'all';
+  recapStatusFilter = 'all';
 }
 
 function resetHistoryState() {
@@ -2022,12 +2751,11 @@ function resetHistoryState() {
   historyOpenInitialized = false;
   historyOpenPeriods.clear();
   currentChildTrackKey = null;
-  updateHistoryBadge();
+  invalidateRecapState();
 }
 
 function ensureHistoryLoaded() {
   if (historyLoaded) {
-    updateHistoryBadge();
     return Promise.resolve(historyRecords);
   }
   if (historyLoadPromise) return historyLoadPromise;
@@ -2036,7 +2764,6 @@ function ensureHistoryLoaded() {
 
 async function loadHistoryRecords(force = false) {
   if (!force && historyLoaded) {
-    updateHistoryBadge();
     return historyRecords;
   }
   if (!force && historyLoadPromise) return historyLoadPromise;
@@ -2050,7 +2777,6 @@ async function loadHistoryRecords(force = false) {
       if (seq !== historyRequestSeq) return historyRecords;
       historyRecords = Array.isArray(res) ? res : res?.records || [];
       historyLoaded = true;
-      updateHistoryBadge();
       if (currentRoute === 'admin-history') renderAdminHistory();
       return historyRecords;
     } catch (err) {
@@ -2371,9 +3097,388 @@ function renderHistoryChildMode(records) {
     </div>`;
 }
 
+// ==================== REKAP KEHADIRAN & ARSIP ANTREAN (HALAMAN TERPISAH) ====================
+function ensureRecapLoaded() {
+  if (recapLoaded) return Promise.resolve(recapRecords);
+  if (recapLoadPromise) return recapLoadPromise;
+  return loadRecapRecords(false);
+}
+
+async function loadRecapRecords(force = false) {
+  if (!force && recapLoaded) return recapRecords;
+  if (!force && recapLoadPromise) return recapLoadPromise;
+  if (force) recapLoaded = false;
+  const seq = ++recapRequestSeq;
+
+  const request = (async () => {
+    try {
+      const res = await PosyanduAPI.getAttendanceRecap();
+      if (seq !== recapRequestSeq) return recapRecords;
+      recapRecords = Array.isArray(res) ? res : res?.records || [];
+      recapLoaded = true;
+      if (currentRoute === 'admin-recap') renderAdminRecap();
+      return recapRecords;
+    } catch (err) {
+      if (seq === recapRequestSeq && currentRoute === 'admin-recap') {
+        const content = document.getElementById('recap-content');
+        if (content) {
+          content.innerHTML = `
+            <div class="bg-red-50 border border-red-200 text-red-700 rounded-[6px] p-6 text-center space-y-1.5">
+              <p class="font-editorial text-2xl">Gagal Memuat Rekap Kehadiran</p>
+              <p class="text-xs">${escapeHtml(err.message || 'Terjadi kesalahan saat memuat rekap kehadiran.')}</p>
+            </div>`;
+        }
+      }
+      throw err;
+    } finally {
+      if (seq === recapRequestSeq) recapLoadPromise = null;
+    }
+  })();
+
+  recapLoadPromise = request;
+  return request;
+}
+
+function renderRecapFilterOptions() {
+  const periodSelect = document.getElementById('recap-period-filter');
+  const scheduleSelect = document.getElementById('recap-schedule-filter');
+  if (!periodSelect || !scheduleSelect) return;
+
+  const periodOf = (rec) => rec.schedulePeriod || String(rec.scheduleDate || '').slice(0, 7);
+  const periods = Array.from(new Set(recapRecords.map(periodOf).filter(Boolean))).sort((a, b) =>
+    b.localeCompare(a)
+  );
+  if (recapPeriodFilter !== 'all' && !periods.includes(recapPeriodFilter)) recapPeriodFilter = 'all';
+
+  periodSelect.innerHTML = [
+    `<option value="all">Semua Periode (${recapRecords.length})</option>`,
+    ...periods.map((period) => {
+      const count = recapRecords.filter((rec) => periodOf(rec) === period).length;
+      return `<option value="${escapeHtml(period)}">${escapeHtml(formatPeriodLabel(period))} (${count})</option>`;
+    })
+  ].join('');
+  periodSelect.value = recapPeriodFilter;
+
+  const schedules = getAllKnownSchedules().map((sch) => ({
+    id: sch.id,
+    openDate: sch.openDate,
+    isActive: Boolean(sch.isActive)
+  }));
+  const seenScheduleIds = new Set(schedules.map((sch) => sch.id));
+  recapRecords.forEach((rec) => {
+    if (rec.scheduleId && !seenScheduleIds.has(rec.scheduleId)) {
+      seenScheduleIds.add(rec.scheduleId);
+      schedules.push({ id: rec.scheduleId, openDate: rec.scheduleDate, isActive: false });
+    }
+  });
+  const archivedIds = new Set([
+    ...(appData.deletedSchedules || []).map((sch) => sch.id),
+    ...recapRecords.filter((rec) => rec.scheduleArchived).map((rec) => rec.scheduleId)
+  ]);
+  const countBySchedule = new Map();
+  recapRecords.forEach((rec) => {
+    countBySchedule.set(rec.scheduleId, (countBySchedule.get(rec.scheduleId) || 0) + 1);
+  });
+  schedules.sort(
+    (a, b) =>
+      String(b.openDate || '').localeCompare(String(a.openDate || '')) ||
+      String(a.id).localeCompare(String(b.id))
+  );
+  if (recapScheduleFilter !== 'all' && !schedules.some((sch) => sch.id === recapScheduleFilter)) {
+    recapScheduleFilter = 'all';
+  }
+  scheduleSelect.innerHTML = [
+    '<option value="all">Semua Tanggal Jadwal (Termasuk Arsip)</option>',
+    ...schedules.map((sch) => {
+      const isArchived = archivedIds.has(sch.id);
+      const tag = isArchived ? 'Arsip' : sch.isActive ? 'Aktif' : 'Nonaktif';
+      const count = countBySchedule.get(sch.id) || 0;
+      return `<option value="${escapeHtml(sch.id)}">${escapeHtml(formatDateIndo(sch.openDate))} — ${tag} (${count})</option>`;
+    })
+  ].join('');
+  scheduleSelect.value = recapScheduleFilter;
+}
+
+function setRecapPeriod(value) {
+  recapPeriodFilter = value || 'all';
+  renderRecapView();
+}
+
+function setRecapSchedule(value) {
+  recapScheduleFilter = value || 'all';
+  renderRecapView();
+}
+
+function setRecapStatus(value) {
+  recapStatusFilter = value || 'all';
+  renderRecapView();
+}
+
+function resetRecapFilters() {
+  recapPeriodFilter = 'all';
+  recapScheduleFilter = 'all';
+  recapStatusFilter = 'all';
+  renderRecapView();
+}
+
+function getRecapBaseRecords() {
+  return recapRecords.filter((rec) => {
+    const period = rec.schedulePeriod || String(rec.scheduleDate || '').slice(0, 7);
+    if (recapPeriodFilter !== 'all' && period !== recapPeriodFilter) return false;
+    if (recapScheduleFilter !== 'all' && rec.scheduleId !== recapScheduleFilter) return false;
+    return true;
+  });
+}
+
+function calculateRecapStats(records) {
+  return {
+    total: records.length,
+    hadir: records.filter((rec) => rec.attendanceStatus === 'Hadir').length,
+    tidakHadir: records.filter((rec) => rec.attendanceStatus === 'Tidak Hadir').length,
+    batal: records.filter((rec) => rec.attendanceStatus === 'Batal').length,
+    terdaftar: records.filter((rec) => rec.attendanceStatus === 'Terdaftar').length
+  };
+}
+
+function updateRecapStats(stats = {}) {
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(value ?? 0);
+  };
+  setText('recap-stat-total', stats.total || 0);
+  setText('recap-stat-hadir', stats.hadir || 0);
+  setText('recap-stat-noshow', stats.tidakHadir || 0);
+  setText('recap-stat-batal', stats.batal || 0);
+  const noteEl = document.getElementById('recap-stat-total-note');
+  if (noteEl) {
+    if (!stats.total) noteEl.textContent = 'Belum ada pendaftar';
+    else if (stats.terdaftar) noteEl.textContent = `${stats.terdaftar} masih Terdaftar (belum final)`;
+    else noteEl.textContent = 'Seluruh status kehadiran sudah final';
+  }
+}
+
+function getRecapStatusBadgeClass(status) {
+  if (status === 'Hadir') return 'bg-olive text-white';
+  if (status === 'Batal') return 'bg-coralbrand/40 text-ink';
+  if (status === 'Tidak Hadir') return 'bg-[#F7E7D8] text-[#7A4A1D] border border-[#E7C9AE]';
+  return 'bg-sage text-[#2A3022] border border-[#BFC8AE]';
+}
+
+function getRecapStatusLabel(status) {
+  if (status === 'Tidak Hadir') return 'Tidak Hadir (No-Show)';
+  return status || '-';
+}
+
+function renderRecapSkeleton() {
+  renderRecapFilterOptions();
+  updateRecapStats({ total: 0, hadir: 0, tidakHadir: 0, batal: 0, terdaftar: 0 });
+  const content = document.getElementById('recap-content');
+  if (!content) return;
+  content.innerHTML = `
+    <div class="bg-creamcard border border-hairline rounded-[6px] p-5 space-y-4" aria-hidden="true">
+      <div class="flex items-center gap-3">
+        <div class="skeleton w-9 h-9 rounded-[4px]"></div>
+        <div class="space-y-2 flex-1">
+          <div class="skeleton h-4 w-1/3 rounded"></div>
+          <div class="skeleton h-3 w-1/2 rounded"></div>
+        </div>
+      </div>
+      <div class="space-y-2.5">
+        <div class="skeleton h-10 rounded-[4px]"></div>
+        <div class="skeleton h-10 rounded-[4px]"></div>
+        <div class="skeleton h-10 rounded-[4px]"></div>
+      </div>
+    </div>`;
+}
+
+function renderRecapView() {
+  renderRecapFilterOptions();
+  if (!recapLoaded) {
+    renderRecapSkeleton();
+    return;
+  }
+
+  const baseRecords = getRecapBaseRecords();
+  const stats = calculateRecapStats(baseRecords);
+  updateRecapStats(stats);
+  const setRecapBadge = (count) => {
+    const badgeEl = document.getElementById('admin-topbar-badge');
+    if (badgeEl && currentRoute === 'admin-recap') {
+      badgeEl.textContent = `${count} Pendaftar`;
+    }
+  };
+
+  const content = document.getElementById('recap-content');
+  if (!content) return;
+
+  if (recapRecords.length === 0) {
+    setRecapBadge(0);
+    content.innerHTML = `
+      <div class="bg-creamcard border border-dashed border-hairline rounded-[6px] p-10 text-center space-y-3">
+        <span class="inline-flex items-center px-3.5 py-1 rounded-[4px] bg-pillbg text-[10px] font-semibold tracking-[0.14em] uppercase text-muted">BELUM ADA DATA</span>
+        <h3 class="font-editorial text-3xl text-ink">Belum Ada Data Kehadiran</h3>
+        <p class="text-xs sm:text-sm text-muted max-w-md mx-auto">Rekap akan terisi otomatis setelah warga mendaftar antrean pada jadwal posyandu, termasuk jadwal yang kemudian diarsipkan.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button type="button" onclick="navigate('admin-queues')" class="px-5 py-2.5 rounded-[4px] bg-olive hover:bg-olivehover text-white text-xs font-medium transition-colors">
+            Buka Manajer Antrean
+          </button>
+        </div>
+      </div>`;
+    if (window.lucide) lucide.createIcons();
+    return;
+  }
+
+  const rows = baseRecords.filter((rec) => {
+    if (recapStatusFilter !== 'all' && rec.attendanceStatus !== recapStatusFilter) return false;
+    return true;
+  });
+  setRecapBadge(rows.length);
+
+  if (rows.length === 0) {
+    content.innerHTML = `
+      <div class="bg-creamcard border border-dashed border-hairline rounded-[6px] p-10 text-center space-y-3">
+        <h3 class="font-editorial text-2xl text-ink">Tidak Ada Pendaftar yang Sesuai</h3>
+        <p class="text-xs text-muted">Coba ubah filter periode, tanggal jadwal (termasuk arsip), atau status kehadiran.</p>
+        <button type="button" onclick="resetRecapFilters()" class="px-4 py-2 rounded-[4px] bg-white border border-hairline hover:border-olive text-ink text-xs font-medium transition-colors">
+          Tampilkan Semua Data
+        </button>
+      </div>`;
+    if (window.lucide) lucide.createIcons();
+    return;
+  }
+
+  const groupsMap = new Map();
+  rows.forEach((rec) => {
+    const key = rec.scheduleId || rec.scheduleDate || 'unknown';
+    if (!groupsMap.has(key)) {
+      groupsMap.set(key, {
+        scheduleId: rec.scheduleId,
+        scheduleDate: rec.scheduleDate,
+        records: []
+      });
+    }
+    groupsMap.get(key).records.push(rec);
+  });
+  const groups = Array.from(groupsMap.values()).sort((a, b) =>
+    String(b.scheduleDate || '').localeCompare(String(a.scheduleDate || ''))
+  );
+
+  content.innerHTML = groups
+    .map((group) => {
+      const groupRecords = [...group.records].sort((a, b) =>
+        String(a.queueNumber || '').localeCompare(String(b.queueNumber || ''))
+      );
+      const sample = groupRecords[0] || {};
+      const isArchived = groupRecords.some((rec) => rec.scheduleArchived);
+      const isActiveSchedule = groupRecords.some((rec) => rec.scheduleActive);
+      const scheduleTag = isArchived ? 'Arsip' : isActiveSchedule ? 'Aktif' : 'Nonaktif';
+      const groupHadir = groupRecords.filter((rec) => rec.attendanceStatus === 'Hadir').length;
+      const groupNoShow = groupRecords.filter((rec) => rec.attendanceStatus === 'Tidak Hadir').length;
+      const groupBatal = groupRecords.filter((rec) => rec.attendanceStatus === 'Batal').length;
+      const groupPending = groupRecords.filter((rec) => rec.attendanceStatus === 'Terdaftar').length;
+      const note = isArchived
+        ? 'Jadwal diarsipkan · pendaftar yang masih Terdaftar otomatis ditandai Tidak Hadir (No-Show)'
+        : 'Jadwal belum diarsipkan · pendaftar berstatus Terdaftar belum dihitung no-show';
+      return `
+        <section class="bg-creamcard border border-hairline rounded-[6px] overflow-hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-5 py-4 bg-sage/40 border-b border-hairline">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-[4px] bg-white border border-[#BFC8AE] text-olive flex items-center justify-center shrink-0">
+                <i data-lucide="${isArchived ? 'archive' : 'calendar'}" class="w-4 h-4"></i>
+              </span>
+              <div class="min-w-0">
+                <h3 class="font-editorial text-2xl leading-tight text-ink">${escapeHtml(formatDateIndo(group.scheduleDate))}</h3>
+                <p class="text-[11px] text-muted mt-0.5">${escapeHtml(note)}</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-[3px] text-[10px] font-semibold uppercase tracking-wider ${isArchived ? 'bg-coralbrand/40 text-ink' : 'bg-sage border border-[#BFC8AE] text-[#2A3022]'}">${escapeHtml(scheduleTag)}</span>
+              <span class="px-2.5 py-1 rounded-[3px] bg-white border border-hairline text-[10px] font-semibold uppercase tracking-wider text-muted tabular-nums">${groupRecords.length} Pendaftar</span>
+            </div>
+          </div>
+          <div class="px-5 py-2.5 border-b border-hairline bg-white/60 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted tabular-nums">
+            <span><strong class="text-ink">${groupHadir}</strong> Hadir</span>
+            <span><strong class="text-ink">${groupNoShow}</strong> Tidak Hadir (No-Show)</span>
+            <span><strong class="text-ink">${groupBatal}</strong> Dibatalkan</span>
+            ${groupPending ? `<span><strong class="text-ink">${groupPending}</strong> masih Terdaftar</span>` : ''}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[860px]">
+              <thead>
+                <tr class="border-b border-hairline bg-pillbg text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <th class="py-3.5 px-5 font-semibold">Kode Tiket</th>
+                  <th class="py-3.5 px-4 font-semibold">Nama Balita</th>
+                  <th class="py-3.5 px-4 font-semibold">Nama Ibu</th>
+                  <th class="py-3.5 px-4 font-semibold">Sesi</th>
+                  <th class="py-3.5 px-4 font-semibold">No. WA</th>
+                  <th class="py-3.5 px-5 font-semibold">Status Kehadiran</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline bg-white">
+                ${groupRecords
+                  .map((rec) => {
+                    const status = rec.attendanceStatus;
+                    const sessionTime =
+                      rec.sessionStartTime && rec.sessionEndTime
+                        ? `${rec.sessionStartTime}–${rec.sessionEndTime} WIB`
+                        : '';
+                    return `
+                      <tr class="hover:bg-sage/20 transition-colors">
+                        <td class="py-4 px-5 align-top">
+                          <span class="inline-block px-2.5 py-1 rounded-[4px] bg-olive text-white font-editorial text-lg leading-none tabular-nums">${escapeHtml(rec.queueNumber || '-')}</span>
+                        </td>
+                        <td class="py-4 px-4 align-top">
+                          <p class="font-semibold text-ink">${escapeHtml(rec.childName || '-')}</p>
+                        </td>
+                        <td class="py-4 px-4 align-top">
+                          <p class="text-xs font-medium text-ink">${escapeHtml(rec.motherName || '-')}</p>
+                        </td>
+                        <td class="py-4 px-4 align-top">
+                          <p class="text-xs font-medium text-ink">${escapeHtml(rec.sessionName || '-')}</p>
+                          ${sessionTime ? `<p class="text-[11px] text-muted tabular-nums mt-0.5">${escapeHtml(sessionTime)}</p>` : ''}
+                        </td>
+                        <td class="py-4 px-4 align-top">
+                          <p class="text-xs tabular-nums text-ink">${escapeHtml(rec.whatsappNumber || '-')}</p>
+                        </td>
+                        <td class="py-4 px-5 align-top">
+                          <span class="inline-block px-2.5 py-1 rounded-[3px] text-[11px] font-semibold ${getRecapStatusBadgeClass(status)}">${escapeHtml(getRecapStatusLabel(status))}</span>
+                          ${
+                            status === 'Batal' && rec.cancellationReason
+                              ? `<p class="text-[10px] text-muted mt-1">Alasan: ${escapeHtml(rec.cancellationReason)}</p>`
+                              : ''
+                          }
+                        </td>
+                      </tr>`;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>`;
+    })
+    .join('');
+
+  if (window.lucide) lucide.createIcons();
+}
+
 function renderAdminHistory() {
   syncAdminChrome('admin-history');
+  renderHistoryExamsTab();
+  if (window.lucide) lucide.createIcons();
+}
 
+function renderAdminRecap() {
+  syncAdminChrome('admin-recap');
+  if (!recapLoaded) {
+    renderRecapSkeleton();
+    if (!recapLoadPromise) ensureRecapLoaded().catch(() => {});
+  } else {
+    renderRecapView();
+  }
+  if (window.lucide) lucide.createIcons();
+}
+
+function renderHistoryExamsTab() {
   const content = document.getElementById('history-content');
   if (!content) return;
 
@@ -3170,6 +4275,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   showHomeSkeletons();
   initGlobalMotionInteractions();
   initMagneticButtons();
+  syncRiwayatMenuUI();
+  initVerifyTicketDigits();
+
+  const cancelBookingModal = document.getElementById('modal-cancel-booking');
+  if (cancelBookingModal) {
+    cancelBookingModal.addEventListener('click', (e) => {
+      if (e.target === cancelBookingModal) closeCancelBookingModal();
+    });
+  }
+
+  const verifyTicketModal = document.getElementById('modal-verify-ticket');
+  if (verifyTicketModal) {
+    verifyTicketModal.addEventListener('click', (e) => {
+      if (e.target === verifyTicketModal) closeTicketVerifyModal();
+    });
+  }
 
   document.getElementById('confirm-ok-btn').addEventListener('click', async () => {
     const cb = confirmCallback;
@@ -3183,6 +4304,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       closeChildTrackModal();
       closeScheduleModal();
       closeConfirmModal();
+      closeCancelBookingModal();
+      closeTicketVerifyModal();
       toggleMobileMenu(false);
       toggleAdminSidebar(false);
     }

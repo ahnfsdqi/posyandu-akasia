@@ -58,9 +58,19 @@ module.exports = {
   }),
 
   searchBookings: handle(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
     const q = String(req.query.q || '').trim();
     if (!q) return res.json([]);
-    res.json(await model.searchBookings(q));
+    res.json(await service.searchBookings(q));
+  }),
+
+  verifyBookingWa: handle(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(await service.verifyBookingWa(req.params.id, req.verifyWaPayload || req.body));
+  }),
+
+  cancelBooking: handle(async (req, res) => {
+    res.json(await service.cancelBooking(req.params.id, req.cancelPayload || req.body));
   }),
 
   updateBookingStatus: handle(async (req, res) => {
@@ -108,6 +118,11 @@ module.exports = {
 
   updateProfile: handle(async (req, res) => {
     res.json(await model.updateProfile(req.body));
+  }),
+
+  // ==================== REKAP KEHADIRAN & ARSIP ANTREAN ====================
+  attendanceRecap: handle(async (req, res) => {
+    res.json(await service.getAttendanceRecap(req.query));
   }),
 
   // ==================== RIWAYAT PEMERIKSAAN ====================
