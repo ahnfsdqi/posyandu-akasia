@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="540" viewBox="0 0 600 540" role="img" aria-label="Ilustrasi Ketua Kader Posyandu">
+  <defs>
+    <linearGradient id="kaderBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FAF7EF"/>
+      <stop offset="1" stop-color="#E4EBD7"/>
+    </linearGradient>
+    <linearGradient id="kaderHijab" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7E8D6B"/>
+      <stop offset="1" stop-color="#4A553D"/>
+    </linearGradient>
+    <linearGradient id="kaderHijabFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#667655"/>
+      <stop offset="1" stop-color="#4A553D"/>
+    </linearGradient>
+    <linearGradient id="kaderSkin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2C9A6"/>
+      <stop offset="1" stop-color="#DFA87E"/>
+    </linearGradient>
+    <linearGradient id="kaderCardigan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D08A68"/>
+      <stop offset="1" stop-color="#B96F50"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="600" height="540" fill="url(#kaderBg)"/>
+  <circle cx="300" cy="244" r="204" fill="#D5DDC4" opacity="0.55"/>
+  <circle cx="300" cy="244" r="158" fill="#F7F4EA" opacity="0.82"/>
+  <circle cx="474" cy="112" r="34" fill="#EBC686" opacity="0.45"/>
+  <circle cx="120" cy="150" r="10" fill="#A9B896" opacity="0.55"/>
+  <circle cx="486" cy="330" r="7" fill="#A9B896" opacity="0.5"/>
+
+  <!-- Ranting daun sage di sudut kiri & kanan -->
+  <g opacity="0.72">
+    <path d="M64 486C108 420 152 386 214 362" fill="none" stroke="#7E8D6B" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M112 424C90 398 84 366 96 336C128 356 142 388 134 420Z" fill="#B9C6A4"/>
+    <path d="M158 386C146 356 152 326 172 302C196 328 198 360 184 388Z" fill="#CBD6B9"/>
+    <path d="M536 486C492 420 448 386 386 362" fill="none" stroke="#7E8D6B" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M488 424C510 398 516 366 504 336C472 356 458 388 466 420Z" fill="#B9C6A4"/>
+    <path d="M442 386C454 356 448 326 428 302C404 328 402 360 416 388Z" fill="#CBD6B9"/>
+  </g>
+
+  <!-- Bahu & cardigan hangat -->
+  <path d="M108 540C118 446 194 390 300 390C406 390 482 446 492 540Z" fill="url(#kaderCardigan)"/>
+  <path d="M238 398C260 430 340 430 362 398L384 540H216Z" fill="#F7F1E4"/>
+  <path d="M238 398C260 430 340 430 362 398" fill="none" stroke="#E4D8C2" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Leher -->
+  <path d="M268 352H332V410C332 432 268 432 268 410Z" fill="#D79E76"/>
+
+  <!-- Hijab belakang -->
+  <path d="M300 92C212 92 162 162 162 252C162 330 188 390 232 426C252 442 272 450 300 450C328 450 348 442 368 426C412 390 438 330 438 252C438 162 388 92 300 92Z" fill="url(#kaderHijab)"/>
+
+  <!-- Wajah -->
+  <ellipse cx="300" cy="260" rx="78" ry="92" fill="url(#kaderSkin)"/>
+
+  <!-- Panel depan hijab membingkai wajah -->
+  <path d="M300 108C226 108 186 170 186 250C186 302 204 344 232 372C232 324 232 272 248 234C262 200 280 174 300 158Z" fill="url(#kaderHijabFront)"/>
+  <path d="M300 108C374 108 414 170 414 250C414 302 396 344 368 372C368 324 368 272 352 234C338 200 320 174 300 158Z" fill="url(#kaderHijabFront)"/>
+  <path d="M232 372C232 324 232 272 248 234C262 200 280 174 300 158" fill="none" stroke="#A9B896" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+  <path d="M368 372C368 324 368 272 352 234C338 200 320 174 300 158" fill="none" stroke="#A9B896" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+
+  <!-- Alis -->
+  <path d="M250 244C260 236 276 236 286 242" fill="none" stroke="#4A3A2E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M314 242C324 236 340 236 350 244" fill="none" stroke="#4A3A2E" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Mata -->
+  <ellipse cx="268" cy="266" rx="7" ry="9" fill="#3B2E25"/>
+  <ellipse cx="332" cy="266" rx="7" ry="9" fill="#3B2E25"/>
+  <circle cx="270.5" cy="263" r="2.2" fill="#FFFFFF"/>
+  <circle cx="334.5" cy="263" r="2.2" fill="#FFFFFF"/>
+
+  <!-- Hidung -->
+  <path d="M300 278C296 290 296 296 302 300" fill="none" stroke="#C98B63" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Pipi merona -->
+  <ellipse cx="246" cy="298" rx="16" ry="9" fill="#E89A82" opacity="0.42"/>
+  <ellipse cx="354" cy="298" rx="16" ry="9" fill="#E89A82" opacity="0.42"/>
+
+  <!-- Senyum -->
+  <path d="M280 318C290 330 310 330 320 318" fill="none" stroke="#9C4F3D" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Lipatan hijab bawah -->
+  <path d="M232 426C252 404 272 394 300 394C328 394 348 404 368 426" fill="none" stroke="#A9B896" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- Bros daun kecil -->
+  <circle cx="390" cy="356" r="14" fill="#E8C98A"/>
+  <path d="M390 347C397 352 397 361 390 366C383 361 383 352 390 347Z" fill="#4A553D"/>
+
+  <!-- Saku & name tag cardigan -->
+  <rect x="176" y="452" width="46" height="34" rx="6" fill="#F7F1E4" opacity="0.92"/>
+  <path d="M188 469H210M199 458V480" stroke="#4A553D" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -370,6 +370,32 @@
       <!-- SECTION 1 (PUB-1): JADWAL BUKA AKTIF & KUOTA SESI -->
       <!-- ================================================= -->
       <section id="section-jadwal" aria-labelledby="active-schedule-heading" style="background-color: #F3F5EC;" class="reveal-section w-full bg-ivory py-16 sm:py-24">
+        <!-- Ornamen garis kontur organik tipis di sisi kiri & kanan latar -->
+        <div class="schedule-ornaments" aria-hidden="true">
+          <svg class="schedule-wave schedule-wave--left" viewBox="0 0 420 760" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 -20C196 96 36 208 148 326S356 526 208 780" />
+              <path d="M58 -20C236 96 76 208 188 326S396 526 248 780" />
+              <path d="M148 326C108 292 92 252 104 204C146 232 166 274 148 326Z" />
+              <path d="M214 466C260 438 302 436 344 452C312 492 266 502 214 466Z" />
+              <circle cx="264" cy="132" r="5" />
+              <circle cx="82" cy="574" r="4" />
+              <circle cx="322" cy="650" r="6" />
+            </g>
+          </svg>
+          <svg class="schedule-wave schedule-wave--right" viewBox="0 0 420 760" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 -20C196 96 36 208 148 326S356 526 208 780" />
+              <path d="M58 -20C236 96 76 208 188 326S396 526 248 780" />
+              <path d="M148 326C108 292 92 252 104 204C146 232 166 274 148 326Z" />
+              <path d="M214 466C260 438 302 436 344 452C312 492 266 502 214 466Z" />
+              <circle cx="264" cy="132" r="5" />
+              <circle cx="82" cy="574" r="4" />
+              <circle cx="322" cy="650" r="6" />
+            </g>
+          </svg>
+        </div>
+
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
 
           <!-- Centered Editorial Header -->
@@ -380,6 +406,23 @@
             <h2 id="active-schedule-heading" class="font-editorial text-4xl sm:text-5xl lg:text-[54px] font-normal leading-[1.03] tracking-[-0.015em] text-ink">
               <span id="home-active-date">Jadwal Belum Dibuka</span>
             </h2>
+            <!-- Live Countdown Timer -->
+            <div id="home-schedule-countdown" class="home-countdown hidden" role="timer" aria-live="off" aria-label="Hitung mundur jadwal buka aktif">
+              <span class="home-countdown-icon" aria-hidden="true">
+                <i data-lucide="hourglass" class="w-3.5 h-3.5"></i>
+              </span>
+              <span class="home-countdown-body">
+                <span id="home-countdown-label" class="home-countdown-label">Dimulai dalam</span>
+                <span id="home-countdown-parts" class="home-countdown-parts">
+                  <span class="home-countdown-part"><strong id="home-countdown-days">0</strong> Hari</span>
+                  <span class="home-countdown-sep" aria-hidden="true">:</span>
+                  <span class="home-countdown-part"><strong id="home-countdown-hours">0</strong> Jam</span>
+                  <span class="home-countdown-sep" aria-hidden="true">:</span>
+                  <span class="home-countdown-part"><strong id="home-countdown-minutes">0</strong> Menit</span>
+                </span>
+                <span id="home-countdown-status" class="home-countdown-status hidden"></span>
+              </span>
+            </div>
             <p class="font-editorial text-xl sm:text-2xl text-olive tabular-nums" id="home-active-time">
               Hubungi Kader untuk Info Terbaru
             </p>
@@ -436,6 +479,38 @@
       <!-- SECTION 2 (PUB-3): LAYANAN KESEHATAN -->
       <!-- ==================================== -->
       <section id="section-layanan" aria-labelledby="services-heading" class="reveal-section w-full bg-canvas border-t border-hairline/70 py-16 sm:py-24">
+        <!-- Ornamen garis medis tipis di sisi luar timeline (desktop) -->
+        <div class="services-ornaments" aria-hidden="true">
+          <svg class="services-ornament services-ornament--leaf" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 98C30 70 52 44 94 24C96 62 78 92 44 100C36 102 28 101 22 98Z" />
+              <path d="M22 98C42 76 62 56 94 24" />
+              <path d="M44 76C42 62 46 50 56 40M58 62C70 62 80 56 88 46M36 88C50 86 62 80 72 70" />
+            </g>
+          </svg>
+          <svg class="services-ornament services-ornament--scale" viewBox="0 0 140 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 96H118" />
+              <path d="M34 96C34 84 46 76 70 76C94 76 106 84 106 96" />
+              <path d="M70 76V58" />
+              <circle cx="70" cy="44" r="16" />
+              <path d="M70 44L78 36" />
+              <circle cx="70" cy="44" r="2.2" fill="currentColor" />
+              <path d="M44 60C48 52 58 48 70 48C82 48 92 52 96 60" stroke-dasharray="3 5" />
+              <path d="M28 104H112" />
+            </g>
+          </svg>
+          <svg class="services-ornament services-ornament--stethoscope" viewBox="0 0 120 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M34 18V52C34 68 46 80 62 80C78 80 90 68 90 52V18" />
+              <path d="M26 18H42M82 18H98" />
+              <path d="M62 80V96C62 110 72 120 86 120C100 120 110 110 110 96V86" />
+              <circle cx="110" cy="76" r="10" />
+              <circle cx="110" cy="76" r="4" />
+            </g>
+          </svg>
+        </div>
+
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
 
           <!-- Centered Editorial Header -->
@@ -464,7 +539,7 @@
                 <div class="service-step-marker" aria-hidden="true">1</div>
 
                 <div class="service-step-content grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
-                  <div class="pl-10 md:pl-0 md:pr-14 flex md:justify-end">
+                  <div class="service-step-media pl-10 md:pl-0 md:pr-14 flex md:justify-end">
                     <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
                         src="https://plus.unsplash.com/premium_photo-1726797638142-8cdc64ca8d47?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
@@ -522,7 +597,7 @@
                     </div>
                   </div>
 
-                  <div class="pl-10 md:pl-14 flex md:justify-start order-1 md:order-2">
+                  <div class="service-step-media pl-10 md:pl-14 flex md:justify-start order-1 md:order-2">
                     <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
                         src="https://www.puribunda.com/wp-content/uploads/2023/08/imunisasi-anak-di-bali-e1692341011391.png"
@@ -540,7 +615,7 @@
                 <div class="service-step-marker" aria-hidden="true">3</div>
 
                 <div class="service-step-content grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 items-center">
-                  <div class="pl-10 md:pl-0 md:pr-14 flex md:justify-end">
+                  <div class="service-step-media pl-10 md:pl-0 md:pr-14 flex md:justify-end">
                     <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
                         src="https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=700&q=80"
@@ -598,7 +673,7 @@
                     </div>
                   </div>
 
-                  <div class="pl-10 md:pl-14 flex md:justify-start order-1 md:order-2">
+                  <div class="service-step-media pl-10 md:pl-14 flex md:justify-start order-1 md:order-2">
                     <div class="card-lift w-full max-w-[240px] aspect-[4/3.7] rounded-[6px] overflow-hidden bg-creamcard border border-hairline">
                       <img
                         src="https://images.alodokter.com/dk0z4ums3/image/upload/v1788938599/attached_image/poli-kia-tempat-pemantauan-kesehatan-ibu-dan-anak.jpg"
@@ -639,7 +714,7 @@
           <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 lg:gap-6 items-stretch">
 
             <!-- Card 1: Visi & Misi (penuh 1 kolom di mobile) -->
-            <article class="card-lift col-span-2 lg:col-span-1 order-1 w-full bg-white border border-hairline rounded-[6px] p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            <article class="card-lift profile-dots profile-dots--tl col-span-2 lg:col-span-1 order-1 w-full relative overflow-hidden bg-white border border-hairline rounded-[6px] p-6 sm:p-7 flex flex-col justify-between space-y-6">
               <div class="space-y-4">
                 <p class="text-[10px] font-semibold tracking-[0.14em] uppercase text-olive">
                   VISI &amp; MISI KAMI
@@ -664,9 +739,9 @@
                 <div class="h-36 sm:h-56 w-full shrink-0 rounded-[4px] overflow-hidden bg-creamcard mb-2.5 sm:mb-4">
                   <img
                     id="home-head-cadre-img"
-                    src="https://i.pinimg.com/736x/f5/47/d8/f547d800625af9056d62efe8969aeea0.jpg"
+                    src="/assets/avatar-kader.svg"
                     alt="Ketua Kader Posyandu Akasia"
-                    onerror="this.onerror=null; this.src='https://placehold.co/600x540/EFEFE7/4A553D?text=Ketua+Kader';"
+                    onerror="this.onerror=null; this.src='/assets/avatar-kader.svg';"
                     class="w-full h-full object-cover object-top"
                   />
                 </div>
@@ -696,14 +771,14 @@
             </article>
 
             <!-- Card 3: Bidan Pembina (kiri di mobile, kanan di desktop) -->
-            <article class="tilt-card order-2 lg:order-3 bg-sage rounded-[6px] p-3 sm:p-4 flex flex-col justify-between min-w-0">
+            <article class="tilt-card profile-dots profile-dots--br order-2 lg:order-3 relative overflow-hidden bg-sage rounded-[6px] p-3 sm:p-4 flex flex-col justify-between min-w-0">
               <div class="min-w-0">
                 <div class="h-36 sm:h-56 w-full shrink-0 rounded-[4px] overflow-hidden bg-creamcard mb-2.5 sm:mb-4">
                   <img
                     id="home-midwife-img"
-                    src="https://i.pinimg.com/736x/f5/47/d8/f547d800625af9056d62efe8969aeea0.jpg"
+                    src="/assets/avatar-bidan.svg"
                     alt="Bidan Pembina Posyandu Akasia"
-                    onerror="this.onerror=null; this.src='https://placehold.co/600x540/EFEFE7/4A553D?text=Bidan+Pembina';"
+                    onerror="this.onerror=null; this.src='/assets/avatar-bidan.svg';"
                     class="w-full h-full object-cover object-top"
                   />
                 </div>
@@ -771,9 +846,22 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
             <div class="card-lift lg:col-span-5 bg-sage rounded-[6px] p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div class="space-y-5">
-                <p class="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#3D4632]">
-                  INFORMASI KUNJUNGAN
-                </p>
+                <div class="flex items-start justify-between gap-4">
+                  <p class="text-[10px] font-semibold tracking-[0.14em] uppercase text-[#3D4632] pt-1">
+                    INFORMASI KUNJUNGAN
+                  </p>
+                  <!-- Emblem garis Buku KIA & pin lokasi -->
+                  <svg class="location-emblem w-16 h-16 sm:w-[72px] sm:h-[72px] shrink-0 -mt-1 -mr-1" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <g stroke="#3D4632" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M36 6C27.2 6 20 13 20 21.6C20 33 36 46 36 46C36 46 52 33 52 21.6C52 13 44.8 6 36 6Z" fill="#F3F5EC" fill-opacity="0.62" />
+                      <circle cx="36" cy="21.5" r="5" />
+                      <path d="M8 50C15 46 24 46 31 49V64C24 61 15 61 8 65V50Z" fill="#F3F5EC" fill-opacity="0.55" />
+                      <path d="M64 50C57 46 48 46 41 49V64C48 61 57 61 64 65V50Z" fill="#F3F5EC" fill-opacity="0.55" />
+                      <path d="M31 49C33 50 39 50 41 49" />
+                      <path d="M14 53C18 51 22 51 26 53M14 58C18 56 22 56 26 58M46 53C50 51 54 51 58 53M46 58C50 56 54 56 58 58" stroke-width="1.2" opacity="0.75" />
+                    </g>
+                  </svg>
+                </div>
                 <h3 class="font-editorial text-3xl font-normal text-ink leading-tight">
                   Posyandu Akasia
                 </h3>
@@ -1778,9 +1866,9 @@
                       <label for="prf-head-cadre-file" title="Klik untuk ganti foto dari galeri / file" class="cursor-pointer group relative w-20 h-20 rounded-[4px] overflow-hidden bg-creamcard border border-hairline shrink-0 block">
                         <img
                           id="prf-head-cadre-preview"
-                          src="https://i.pinimg.com/736x/f5/47/d8/f547d800625af9056d62efe8969aeea0.jpg"
+                          src="/assets/avatar-kader.svg"
                           alt="Preview Foto Ketua Kader"
-                          onerror="this.onerror=null; this.src='https://placehold.co/200x200/EFEFE7/4A553D?text=Foto';"
+                          onerror="this.onerror=null; this.src='/assets/avatar-kader.svg';"
                           class="w-full h-full object-cover object-top transition-transform group-hover:scale-105"
                         />
                         <span class="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-medium">
@@ -1826,9 +1914,9 @@
                       <label for="prf-midwife-file" title="Klik untuk ganti foto dari galeri / file" class="cursor-pointer group relative w-20 h-20 rounded-[4px] overflow-hidden bg-creamcard border border-hairline shrink-0 block">
                         <img
                           id="prf-midwife-preview"
-                          src="https://i.pinimg.com/736x/f5/47/d8/f547d800625af9056d62efe8969aeea0.jpg"
+                          src="/assets/avatar-bidan.svg"
                           alt="Preview Foto Bidan Pembina"
-                          onerror="this.onerror=null; this.src='https://placehold.co/200x200/EFEFE7/4A553D?text=Foto';"
+                          onerror="this.onerror=null; this.src='/assets/avatar-bidan.svg';"
                           class="w-full h-full object-cover object-top transition-transform group-hover:scale-105"
                         />
                         <span class="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-medium">
