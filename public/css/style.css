@@ -19,6 +19,26 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Fallback visibilitas kritis: view internal, login, dan modal tetap tersembunyi
+   meskipun Tailwind CDN lambat/gagal dimuat. Tidak memakai .hidden global agar
+   pola responsif seperti "hidden md:flex" tetap bekerja. */
+.page-view.hidden,
+#admin-shell.hidden,
+#global-public-header.hidden,
+#global-public-main.hidden,
+#global-public-footer.hidden,
+#admin-header-actions.hidden,
+#btn-header-login.hidden,
+#btn-toggle-portal.hidden,
+#mobile-menu.hidden,
+#mobile-menu-backdrop.hidden,
+[id^="modal-"].hidden,
+#global-loader.hidden,
+#global-error-banner.hidden,
+#toast.hidden {
+  display: none !important;
+}
+
 .font-editorial {
   font-family: 'Instrument Serif', Georgia, serif;
 }
@@ -437,12 +457,17 @@ a:focus-visible {
   --service-line-active: #4A5D4E;
 }
 
+.service-step {
+  display: flex;
+  align-items: center;
+}
+
 .service-line-rail {
   position: absolute;
   left: 11px;
-  top: 12px;
+  top: 0;
   width: 2px;
-  height: calc(100% - 60px);
+  height: 100%;
   border-radius: 999px;
   background: var(--service-line-track);
   overflow: hidden;
@@ -470,7 +495,7 @@ a:focus-visible {
 
 .service-step-marker {
   position: absolute;
-  top: 0;
+  top: 50%;
   left: 0;
   width: 24px;
   height: 24px;
@@ -486,7 +511,7 @@ a:focus-visible {
   line-height: 1;
   font-variant-numeric: tabular-nums;
   z-index: 10;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: translate3d(0, -50%, 0) scale(1);
   box-shadow: none;
   transition:
     background-color 0.35s var(--ease-editorial),
@@ -508,13 +533,16 @@ a:focus-visible {
   background: #4A5D4E;
   border-color: #4A5D4E;
   color: #FFFFFF;
-  transform: translate3d(0, 0, 0) scale(1.1);
+  transform: translate3d(0, -50%, 0) scale(1.1);
   box-shadow:
     0 0 0 4px rgba(74, 93, 78, 0.12),
     0 4px 10px rgba(74, 93, 78, 0.18);
 }
 
 .service-step-content {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
   transform: translate3d(0, 0, 0);
   opacity: 1;
 }

@@ -2067,6 +2067,11 @@ async function handleLogout() {
   navigate('public-home');
 }
 
+function openStaffLogin() {
+  toggleMobileMenu(false);
+  navigate('admin-login');
+}
+
 // ==================== ADMIN DASHBOARD ====================
 function onDashboardPeriodChange(value) {
   dashboardPeriodFilter = value || 'all';
@@ -4271,7 +4276,92 @@ function showToast(msg) {
 }
 
 // ==================== INITIALIZATION ====================
+function ensurePublicInitialView() {
+  currentRoute = 'public-home';
+
+  // Tampilan awal selalu Portal Publik: seluruh view internal/login disembunyikan.
+  document.querySelectorAll('.page-view').forEach((el) => {
+    el.classList.toggle('hidden', el.id !== 'view-public-home');
+  });
+  document.getElementById('admin-shell')?.classList.add('hidden');
+  ['global-public-header', 'global-public-main', 'global-public-footer'].forEach((id) => {
+    document.getElementById(id)?.classList.remove('hidden');
+  });
+
+  // Navbar awal menampilkan tombol Login Petugas, bukan aksi Panel Internal.
+  const adminHeaderActions = document.getElementById('admin-header-actions');
+  if (adminHeaderActions) {
+    adminHeaderActions.classList.add('hidden');
+    adminHeaderActions.classList.remove('flex');
+  }
+  document.getElementById('btn-header-login')?.classList.remove('hidden');
+
+  // Tidak ada modal/menu yang boleh terbuka otomatis saat halaman pertama dimuat.
+  [
+    'view-admin-login',
+    'modal-exam-note',
+    'modal-child-track',
+    'modal-schedule',
+    'modal-verify-ticket',
+    'modal-cancel-booking',
+    'modal-confirm',
+    'mobile-menu',
+    'mobile-menu-backdrop'
+  ].forEach((id) => {
+    document.getElementById(id)?.classList.add('hidden');
+  });
+
+  const loginError = document.getElementById('login-error');
+  if (loginError) {
+    loginError.classList.add('hidden');
+    loginError.textContent = '';
+  }
+  resetPasswordVisibility('login-password');
+}
+
+function looksLikeSupabaseJwt(token) {
+  if (typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts.some((part) => !part)) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(padded));
+    return Boolean(payload && typeof payload === 'object');
+  } catch {
+    return false;
+  }
+}
+
+async function restoreInitialSession() {
+  loggedInUser = null;
+  const storedSession = PosyanduAPI.session.getSession?.();
+
+  // Tanpa access_token Supabase Auth yang berbentuk valid, bersihkan sisa state/flag login lama.
+  if (!storedSession?.access_token || !looksLikeSupabaseJwt(storedSession.access_token)) {
+    PosyanduAPI.session.clear();
+    return null;
+  }
+
+  try {
+    // Validasi token ke server/Supabase Auth; token kedaluwarsa akan di-refresh
+    // atau dibersihkan oleh api.js. Jangan pernah membuka Panel Internal di sini.
+    const me = await PosyanduAPI.me();
+    if (!me?.user) {
+      PosyanduAPI.session.clear();
+      return null;
+    }
+    loggedInUser = me.user;
+    return loggedInUser;
+  } catch {
+    PosyanduAPI.session.clear();
+    loggedInUser = null;
+    return null;
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  ensurePublicInitialView();
   showHomeSkeletons();
   initGlobalMotionInteractions();
   initMagneticButtons();
@@ -4326,17 +4416,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     navigate(wasInAdmin ? 'admin-login' : 'public-home');
   });
 
-  if (PosyanduAPI.session.get()) {
-    try {
-      const me = await PosyanduAPI.me();
-      loggedInUser = me.user;
-    } catch {
-      PosyanduAPI.session.clear();
-      loggedInUser = null;
-    }
-  }
+  await restoreInitialSession();
 
   await refreshAppData(true).catch(() => {});
+  // URL utama selalu mendarat di Beranda publik, termasuk saat sesi petugas masih aktif.
   navigate('public-home');
   if (isStaffUser()) ensureHistoryLoaded().catch(() => {});
   requestScrollEffectsUpdate();
