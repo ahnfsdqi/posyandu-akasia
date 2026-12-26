@@ -35,22 +35,9 @@ tailwind.config = {
 
 // ==================== CONSTANTS & RUNTIME STATE ====================
 const DEFAULT_OFFICER_PHOTOS = {
-  headCadre: '/assets/avatar-kader.svg',
-  midwife: '/assets/avatar-bidan.svg'
+  headCadre: 'https://i.pinimg.com/736x/f5/47/d8/f547d800625af9056d62efe8969aeea0.jpg',
+  midwife: 'https://i.pinimg.com/736x/f5/47/d8/f547d800625af9056d62efe8969aeea0.jpg'
 };
-
-// Foto bawaan lama (sebelum avatar vektor) dianggap belum diunggah agar tampil avatar bawaan.
-const LEGACY_DEFAULT_OFFICER_PHOTOS = new Set([
-  'https://i.pinimg.com/736x/f5/47/d8/f547d800625af9056d62efe8969aeea0.jpg'
-]);
-
-function resolveOfficerPhoto(role, photoSrc) {
-  const trimmed = String(photoSrc || '').trim();
-  if (!trimmed || LEGACY_DEFAULT_OFFICER_PHOTOS.has(trimmed)) {
-    return DEFAULT_OFFICER_PHOTOS[role] || DEFAULT_OFFICER_PHOTOS.headCadre;
-  }
-  return trimmed;
-}
 
 let appData = {
   profile: {
@@ -122,9 +109,6 @@ let revealObserver = null;
 let staggerObserver = null;
 let tiltRaf = null;
 let pendingTilt = null;
-let scheduleCountdownTimer = null;
-let scheduleCountdownTarget = null;
-let scheduleCountdownLastKey = '';
 
 function getScrollBehavior() {
   return prefersReducedMotion ? 'auto' : 'smooth';
@@ -392,7 +376,7 @@ function initScrollReveal() {
           observer.unobserve(entry.target);
         });
       },
-      { threshold: 0.08, rootMargin: '0px' }
+      { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
     );
   }
   sections.forEach((el) => {
@@ -423,7 +407,7 @@ function initStaggerReveal() {
           observer.unobserve(entry.target);
         });
       },
-      { threshold: 0.08, rootMargin: '0px' }
+      { threshold: 0.15, rootMargin: '0px 0px -6% 0px' }
     );
   }
   items.forEach((el) => {
@@ -786,99 +770,6 @@ function getSessionActiveCount(scheduleId, sessionId) {
   ).length;
 }
 
-// ==================== LIVE COUNTDOWN JADWAL AKTIF (WIB) ====================
-function parseScheduleDateTimeWib(openDate, timeStr) {
-  if (!openDate || !timeStr) return null;
-  const dateParts = String(openDate).split('-').map(Number);
-  const timeParts = String(timeStr).split(':').map(Number);
-  if (dateParts.length !== 3 || dateParts.some((n) => !Number.isFinite(n))) return null;
-  if (timeParts.length < 2 || timeParts.some((n) => !Number.isFinite(n))) return null;
-  const [year, month, day] = dateParts;
-  const [hour, minute] = timeParts;
-  // WIB = UTC+7: kurangi 7 jam dari waktu WIB untuk mendapatkan timestamp UTC.
-  return Date.UTC(year, month - 1, day, hour - 7, minute, 0, 0);
-}
-
-function stopScheduleCountdown() {
-  if (scheduleCountdownTimer) {
-    clearInterval(scheduleCountdownTimer);
-    scheduleCountdownTimer = null;
-  }
-  scheduleCountdownTarget = null;
-  scheduleCountdownLastKey = '';
-}
-
-function updateScheduleCountdown() {
-  const wrap = document.getElementById('home-schedule-countdown');
-  if (!wrap) return;
-  if (!scheduleCountdownTarget) {
-    wrap.classList.add('hidden');
-    return;
-  }
-
-  const { startMs, endMs } = scheduleCountdownTarget;
-  const now = Date.now();
-  const labelEl = document.getElementById('home-countdown-label');
-  const partsEl = document.getElementById('home-countdown-parts');
-  const statusEl = document.getElementById('home-countdown-status');
-  const daysEl = document.getElementById('home-countdown-days');
-  const hoursEl = document.getElementById('home-countdown-hours');
-  const minutesEl = document.getElementById('home-countdown-minutes');
-  if (!labelEl || !partsEl || !statusEl || !daysEl || !hoursEl || !minutesEl) return;
-
-  let key = '';
-  if (now < startMs) {
-    const diff = startMs - now;
-    const days = Math.floor(diff / 86400000);
-    const hours = Math.floor((diff % 86400000) / 3600000);
-    const minutes = Math.floor((diff % 3600000) / 60000);
-    key = `before:${days}:${hours}:${minutes}`;
-    if (key === scheduleCountdownLastKey) return;
-    labelEl.textContent = 'Dimulai dalam';
-    partsEl.classList.remove('hidden');
-    statusEl.classList.add('hidden');
-    statusEl.textContent = '';
-    daysEl.textContent = String(days);
-    hoursEl.textContent = String(hours);
-    minutesEl.textContent = String(minutes);
-  } else if (now <= endMs) {
-    key = 'ongoing';
-    if (key === scheduleCountdownLastKey) return;
-    labelEl.textContent = 'Sedang berlangsung';
-    partsEl.classList.add('hidden');
-    statusEl.classList.remove('hidden');
-    statusEl.textContent = 'Pelayanan hari ini sedang berjalan';
-  } else {
-    key = 'ended';
-    if (key === scheduleCountdownLastKey) return;
-    labelEl.textContent = 'Jadwal telah berlangsung';
-    partsEl.classList.add('hidden');
-    statusEl.classList.remove('hidden');
-    statusEl.textContent = 'Hubungi kader untuk jadwal berikutnya';
-  }
-
-  scheduleCountdownLastKey = key;
-  wrap.classList.remove('hidden');
-}
-
-function startScheduleCountdown(schedule) {
-  stopScheduleCountdown();
-  const wrap = document.getElementById('home-schedule-countdown');
-  if (!wrap || !schedule) {
-    if (wrap) wrap.classList.add('hidden');
-    return;
-  }
-  const startMs = parseScheduleDateTimeWib(schedule.openDate, schedule.startTime);
-  const endMs = parseScheduleDateTimeWib(schedule.openDate, schedule.endTime);
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
-    wrap.classList.add('hidden');
-    return;
-  }
-  scheduleCountdownTarget = { startMs, endMs: Math.max(startMs, endMs) };
-  updateScheduleCountdown();
-  scheduleCountdownTimer = setInterval(updateScheduleCountdown, 1000);
-}
-
 function buildWhatsAppLink(message) {
   const cleanPhone = (appData.profile?.whatsappNumber || '6281234567890').replace(/[^0-9]/g, '');
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
@@ -1100,7 +991,6 @@ function navigate(route) {
   }
 
   currentRoute = route;
-  if (route !== 'public-home') stopScheduleCountdown();
   document.querySelectorAll('.page-view').forEach((el) => el.classList.add('hidden'));
   const targetEl = document.getElementById(`view-${route}`);
   if (targetEl) targetEl.classList.remove('hidden');
@@ -1266,8 +1156,8 @@ function renderPublicHome() {
 
   const headImg = document.getElementById('home-head-cadre-img');
   const midwifeImg = document.getElementById('home-midwife-img');
-  if (headImg) headImg.src = resolveOfficerPhoto('headCadre', p.headCadrePhoto);
-  if (midwifeImg) midwifeImg.src = resolveOfficerPhoto('midwife', p.midwifePhoto);
+  if (headImg) headImg.src = p.headCadrePhoto || DEFAULT_OFFICER_PHOTOS.headCadre;
+  if (midwifeImg) midwifeImg.src = p.midwifePhoto || DEFAULT_OFFICER_PHOTOS.midwife;
 
   document.getElementById('home-cadre-list').innerHTML = (p.cadreMembers || [])
     .map(
@@ -1293,9 +1183,6 @@ function renderPublicHome() {
 
   const sessionsGrid = document.getElementById('home-sessions-grid');
   if (!activeSch) {
-    stopScheduleCountdown();
-    const countdownWrap = document.getElementById('home-schedule-countdown');
-    if (countdownWrap) countdownWrap.classList.add('hidden');
     document.getElementById('hero-schedule-badge').textContent = 'Belum Ada Jadwal Aktif';
     animateCountUp(document.getElementById('hero-stat-remaining'), 0, { suffix: '' });
     animateCountUp(document.getElementById('hero-stat-sessions'), 0, { suffix: ' Sesi' });
@@ -1318,14 +1205,13 @@ function renderPublicHome() {
   document.getElementById('home-active-date').textContent = formatDateIndo(activeSch.openDate);
   document.getElementById('home-active-time').textContent = `${activeSch.startTime} – ${activeSch.endTime} WIB`;
   document.getElementById('home-active-notes').textContent = activeSch.notes || 'Pelayanan rutin posyandu ibu, bayi, dan balita.';
-  startScheduleCountdown(activeSch);
 
   let totalRemaining = 0;
   let totalBooked = 0;
 
   sessionsGrid.innerHTML = (activeSch.sessions || [])
     .map((ses, idx) => {
-      const booked = Math.max(0, Number(getSessionActiveCount(activeSch.id, ses.id)) || 0);
+      const booked = getSessionActiveCount(activeSch.id, ses.id);
       const rem = Math.max(0, ses.maxQuota - booked);
       totalRemaining += rem;
       totalBooked += booked;
@@ -4254,7 +4140,7 @@ function setOfficerPhotoUI(role, photoSrc, statusText = null) {
   const previewEl = document.getElementById(isHead ? 'prf-head-cadre-preview' : 'prf-midwife-preview');
   const statusEl = document.getElementById(isHead ? 'prf-head-cadre-photo-status' : 'prf-midwife-photo-status');
 
-  const finalSrc = resolveOfficerPhoto(role, photoSrc);
+  const finalSrc = (photoSrc || '').trim() || DEFAULT_OFFICER_PHOTOS[role];
   if (hiddenEl) hiddenEl.value = finalSrc;
   if (previewEl) previewEl.src = finalSrc;
 

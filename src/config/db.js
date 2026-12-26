@@ -27,9 +27,11 @@ const DEFAULT_PROFILE = {
     'Meningkatkan edukasi gizi seimbang, MPASI, dan kesehatan ibu-anak bersama Bidan Pembina.'
   ],
   headCadreName: 'Ibu Siti Rahmawati',
-  headCadrePhoto: '/assets/avatar-kader.svg',
+  headCadrePhoto:
+    'https://i.pinimg.com/736x/f5/47/d8/f547d800625af9056d62efe8969aeea0.jpg',
   midwifeName: 'Bidan Ayu Lestari, A.Md.Keb',
-  midwifePhoto: '/assets/avatar-bidan.svg',
+  midwifePhoto:
+    'https://i.pinimg.com/736x/f5/47/d8/f547d800625af9056d62efe8969aeea0.jpg',
   cadreMembers: [
     { name: 'Ibu Nining Wahyuni', role: 'Meja 1 · Pendaftaran' },
     { name: 'Ibu Dewi Anggraini', role: 'Meja 2 · Penimbangan' },
