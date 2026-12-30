@@ -142,6 +142,6 @@ npm run dev
 
 Apabila server berhasil berjalan, buka browser dan masukkan alamat berikut:
 
-**http://localhost:3000**
+**(https://posyandu-akasia.vercel.app)**
 
 Setelah itu, halaman Posyandu Akasia akan terbuka dan aplikasi siap digunakan di komputer lokal.
